@@ -46,7 +46,7 @@ const SCHEMA = {
       items: {
         type: 'object',
         properties: {
-          descrizione: { type: 'string', description: 'Descrizione della lavorazione, senza importo. Spezzarla con ritorni a capo in righe da MASSIMO 62 caratteri: ogni riga diventa una riga del rapporto e l\'importo va a fianco dell\'ultima, come nei modelli dello studio' },
+          descrizione: { type: 'string', description: 'Descrizione della lavorazione, senza importo, che comincia con un trattino. Spezzarla con ritorni a capo in righe da MASSIMO 62 caratteri: ogni riga diventa una riga del rapporto e l\'importo va a fianco dell\'ultima. La manodopera è l\'ultima voce, senza trattino: "manodopera n. 2 operai x ore 8 a € 40,00" per le opere, "manodopera x ore 20 a € 40,00" per la carrozzeria' },
           importo: { type: 'number', description: 'Importo in euro, solo numero' }
         },
         required: ['descrizione', 'importo']
@@ -124,9 +124,13 @@ Nessuno di questi campi può restare vuoto: se il dato non è nei documenti, scr
 === LA STIMA ===
 - premessaStima: "- Intervento per riparazione <veicolo> mediante:" per la carrozzeria, "- Intervento da <mestiere> per ripristino <bene>\nmediante:" per le opere.
 - lavorazione (solo R.C.T.): riga numerata che descrive l'intervento nel suo insieme, nella forma "1) – Raddrizzatura, preparazione, riverniciatura e lucidatura". Va compilata quando la stima riguarda la riparazione di un veicolo.
-- voci: ogni descrizione spezzata in righe da massimo 62 caratteri con ritorni a capo; l'importo va a fianco dell'ultima riga.
-  Carrozzeria: "ricambi, fornitura di n. 1 gruppo ottico posteriore sinistro", "materiale di consumo", "azzeramento sensori", "smaltimento rifiuti", e come ultima voce "manodopera x ore 16 a € 50,00" (tariffe viste: 49,00 e 50,00 l'ora).
-  Opere edili e stradali: smontaggio e rimozione, fornitura di materiali, trasporto e smaltimento, nolo piattaforma, oneri per la sicurezza, e come ultima voce "manodopera n. 2 operai x ore 5 a € 40,00 ora" (tariffe viste: 25,00, 35,00 e 40,00).
+- voci: ogni descrizione comincia con un trattino e va spezzata in righe da massimo 62 caratteri con ritorni a capo; l'importo va a fianco dell'ultima riga.
+- LA MANODOPERA è sempre l'ultima voce, senza trattino e con un rientro in più, e si scrive così:
+  opere edili, stradali e impiantistiche: "manodopera n. 2 operai x ore 8 a € 40,00"
+  carrozzeria: "manodopera x ore 20 a € 40,00"
+  Niente "ora" o "l'ora" in coda all'importo: si chiude con la cifra.
+  Carrozzeria: "-ricambi, fornitura di n. 1 gruppo ottico posteriore sinistro", "-materiale di consumo", "-azzeramento sensori", "-smaltimento rifiuti", e come ultima voce "manodopera x ore 20 a € 40,00" (tariffe viste: 40,00, 49,00 e 50,00 l'ora).
+  Opere edili e stradali: "-smontaggio e rimozione…", "-fornitura di…", "-trasporto e smaltimento…", "-nolo piattaforma…", "-oneri per la sicurezza…", e come ultima voce "manodopera n. 2 operai x ore 8 a € 40,00" (tariffe viste: 25,00, 35,00 e 40,00).
   La tariffa oraria si ricava dai preventivi o dal computo metrico: se non c'è, usa € 40,00 per le opere e € 50,00 per la carrozzeria e segnalalo in daVerificare.
 - deduzioni: importo POSITIVO e descrizione senza trattino ("importo già precedentemente valutato con perizia unilaterale conservativa"); il programma le scrive come riga negativa.
 - etichettaTotale: "Danno risarcibile" se la richiesta è congrua, concordata o il sinistro è pacificamente indennizzabile; "Danno conservativo" se la perizia è unilaterale, manca il sopralluogo, la controparte non ha prodotto documenti o la responsabilità è ancora da valutare.

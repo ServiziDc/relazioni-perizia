@@ -199,8 +199,13 @@ async function generaRelazione(dati, cfg, cartellaTemplate) {
     const righe = [];
     voci.forEach((voce, idx) => {
       const linee = String(voce.descrizione || '').split('\n');
-      const manodopera = /^\s*manodopera/i.test(linee[0] || '');
+      const manodopera = /^\s*-?\s*manodopera/i.test(linee[0] || '');
       const ind = manodopera ? mod.indentManodopera : mod.indentVoce;
+      // la manodopera va rientrata e senza trattino; ogni altra voce comincia
+      // con il trattino attaccato, che si aggiunge se il modello non l'ha messo
+      linee[0] = manodopera
+        ? linee[0].replace(/^\s*-\s*/, '').trim()
+        : '-' + linee[0].replace(/^\s*-\s*/, '').trim();
       linee.forEach((linea, k) => {
         if (k < linee.length - 1) { righe.push(ind + linea); return; }
         righe.push(rigaImporto(mod, ind, linea, idx === 0 ? '€' : '“', euro(voce.importo)));
@@ -231,9 +236,23 @@ async function generaRelazione(dati, cfg, cartellaTemplate) {
   if (iAll >= 0) {
     const modello = pezzi[iAll].p;
     const lista = (dati.allegati && dati.allegati.length) ? dati.allegati : ['Documentazione fotografica.'];
-    pezzi[iAll].p = lista
-      .map(a => metti(modello, '{{ALLEGATO}}', mod.allegato.replace('{testo}', a.replace(/^-\s*/, ''))))
-      .join('');
+    const righe = lista.map(a => metti(modello, '{{ALLEGATO}}', mod.allegato.replace('{testo}', a.replace(/^-\s*/, ''))));
+
+    /* La firma dello studio e' un'immagine ancorata all'ultima riga degli
+       allegati: nel modello sta in un paragrafo a parte, qui la si riporta
+       dentro l'ultima riga, cosi' resta nella posizione dell'originale. */
+    for (let j = iAll + 1; j < pezzi.length; j++) {
+      if (pezzi[j].p === undefined) continue;
+      if (!/<w:drawing|<w:pict/.test(pezzi[j].p)) break;
+      if (testoP(pezzi[j].p).trim()) break;
+      const run = pezzi[j].p.match(/<w:r(?:\s[^>]*)?>(?:(?!<\/w:r>)[\s\S])*?<w:(?:drawing|pict)>[\s\S]*?<\/w:r>/);
+      if (run) {
+        righe[righe.length - 1] = righe[righe.length - 1].replace(/<\/w:p>$/, run[0] + '</w:p>');
+        pezzi[j].p = '';
+      }
+      break;
+    }
+    pezzi[iAll].p = righe.join('');
   }
 
   /* 4) campi su più paragrafi: il paragrafo modello viene clonato una volta per parte */
