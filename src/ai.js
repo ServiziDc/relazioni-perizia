@@ -24,7 +24,7 @@ const SCHEMA = {
     valoreAssicurato: { type: 'string', description: 'Nelle R.C.T. il massimale, es. "R.C.T.: € 500.000,00" — mai "---". Nelle R.C.A. "---"' },
     garanzieInteressate: { type: 'string', description: 'Nelle R.C.A. "Garanzia responsabilità civile auto." Nelle R.C.T. va nominata la singola garanzia UNIPOL che opera, con l\'articolo se leggibile nei documenti' },
     franchigie: { type: 'string', description: 'Franchigie e/o scoperti, es. € 100,00 oppure Non previsti in polizza.' },
-    contropartreDettaglio: { type: 'string', description: 'Controparte con indirizzo completo e C.F./P.IVA su riga nuova' },
+    contropartreDettaglio: { type: 'string', description: 'Punto 5 in entrambi i modelli: prima riga nome – Comune (PR) – via; seconda riga, dopo un ritorno a capo, "C.F.: …" oppure "P. Iva: …". Il codice va sempre indicato' },
     rivalsa: { type: 'string' },
     altreAssicurazioni: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: di norma "Non sono emerse altre assicurazioni."' },
     sinistriPrecedenti: { type: 'string' },
@@ -85,8 +85,22 @@ STILE, da rispettare sempre:
 - Nella voce Agenzia va SOLO il numero dell'agenzia, cifre e nient'altro: nei rapporti dello studio sono sempre numeri di quattro o cinque cifre (39693, 54810, 2696). Se nei documenti non si trova, lascia il campo vuoto e mettilo in "daVerificare": non scrivere il nome dell'agenzia né la città.
 - NON inventare numeri di sinistro, polizza, targhe, codici fiscali, IBAN, tariffe o importi: se un dato non è nei materiali lascia la stringa vuota e mettilo in "daVerificare".
 
+=== IL PUNTO "CONTROPARTE" (punto 5 in entrambi i modelli) ===
+Due righe, separate da un ritorno a capo:
+  prima riga: nome o ragione sociale – Comune (sigla provincia) – via e civico.
+  seconda riga: "C.F.: <codice>." per le persone fisiche, "P. Iva: <numero>." per società, ditte, Comuni ed enti.
+Il codice fiscale o la partita IVA ci vanno SEMPRE: si trovano nella denuncia, nel verbale, nel preventivo, nella carta di circolazione o nella visura. Se proprio non risultano, lascia la seconda riga vuota e scrivilo in "daVerificare": serve alla Compagnia per liquidare.
+Esempi reali:
+"Fabio Gorga – Solto Collina (BG) – Via Montagnola 2.
+C.F.: GRGFBA63E29B711R."
+"Comune di Massalengo – Piazza della Pace 1 – Massalengo (LO).
+P. Iva: 06884880151."
+
 === DUE MODELLI DI RAPPORTO ===
 R.C.A. (11 punti) e R.C.T./R.C.G. (14 punti). Il modello si sceglie dalla garanzia.
+
+I punti della R.C.A. sono SEMPRE questi undici, in quest'ordine: 1 Luogo del sinistro, 2 Valore assicurato, 3 Garanzie di polizza interessate, 4 Franchigie e/o scoperti, 5 Controparte, 6 Potenziale rivalsa, 7 Sinistri precedenti, 8 Modalità cause del sinistro e natura del danno, 9 STIMA DEL DANNO, 10 Osservazioni – Note conclusive, 11 Allegati.
+Nella R.C.A. non esistono i punti "Compatibilità dei danni" e "Dati veicolo": dopo la dinamica si passa direttamente alla stima. Quindi nelle R.C.A. lascia vuoti i campi compatibilita, descrizioneRischio, altreAssicurazioni e datiVeicolo, anche quando il danno riguarda un veicolo: la compatibilità, se va detta, si dice nelle osservazioni.
 
 --- R.C.A.: come si scrive la dinamica ---
 Nel punto "Modalità, cause del sinistro (come da denuncia/verbale) e natura del danno" il danneggiato NON va mai chiamato per nome: si scrive "la controparte", "di controparte", "di proprietà della controparte", "del veicolo di controparte", "dell'immobile di controparte", scegliendo di volta in volta la forma che scorre meglio nella frase. Il nome e i dati del danneggiato stanno soltanto nel punto "Controparte". Questo vale anche per società, Comuni e condomini danneggiati.
@@ -200,8 +214,8 @@ Insieme alle foto ricevi, quando ci sono, la data e l'ora di scatto e le coordin
 - Le coordinate servono a confermare il luogo del sinistro, non a inventarlo: se non combaciano con quanto dichiarato nei documenti, non toccare il luogo e segnala la discordanza in "daVerificare".
 - Se nessuna foto ha la data e dai documenti non risulta un sopralluogo, scrivi "Perizia effettuata su base documentale".
 
-=== IL VALORE DEL VEICOLO ANTE SINISTRO (R.C.T.) ===
-Quando il danno riguarda un veicolo, il punto "Dati veicolo" vuole il valore che il veicolo aveva poco prima del sinistro. Va stimato, non lasciato in bianco. Procedi così:
+=== IL VALORE DEL VEICOLO ANTE SINISTRO (solo R.C.T.) ===
+Questo punto esiste solo nel modello R.C.T. Quando il danno riguarda un veicolo, il punto "Dati veicolo" vuole il valore che il veicolo aveva poco prima del sinistro. Va stimato, non lasciato in bianco. Procedi così:
 1. Raccogli dai documenti tutto quello che identifica il veicolo: marca, modello, allestimento e motorizzazione, mese e anno di prima immatricolazione, chilometraggio, alimentazione. Stanno nella carta di circolazione, nel libretto, nel preventivo di carrozzeria o nella denuncia.
 2. Con lo strumento di ricerca, se disponibile, cerca gli annunci di usato dello stesso modello e anno sui portali italiani (AutoScout24, Subito, Automobile.it, Quattroruote): confronta più annunci comparabili per anno e chilometraggio, non uno solo.
 3. Dalla forchetta degli annunci ricava un valore prudenziale, arrotondato alle centinaia, tenendo conto dell'età, dei chilometri e dello stato dichiarato. Gli annunci sono prezzi di richiesta, non di vendita: sta nella parte bassa della forchetta.
@@ -461,6 +475,19 @@ function controlla(dati, indicazioni = '') {
       mancanti.push('Osservazioni: in una R.C.T. vanno espresse compatibilità dei danni, operatività della garanzia e responsabilità dell\'assicurato');
     }
   }
+  // nel punto 5 ci vuole sempre il codice fiscale o la partita IVA
+  const cp = String(dati.contropartreDettaglio || '');
+  if (cp.trim()) {
+    const haCodice = /C\.?\s?F\.?\s*:|codice\s+fiscale|P\.?\s?IVA|partita\s+iva/i.test(cp)
+      || /\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/i.test(cp)
+      || /\b\d{11}\b/.test(cp);
+    if (!haCodice) {
+      mancanti.push('Controparte: manca il codice fiscale o la partita IVA, che vanno sulla seconda riga del punto 5');
+    }
+  } else {
+    mancanti.push('Controparte: punto 5 da compilare con nome, indirizzo e codice fiscale o partita IVA');
+  }
+
   mancanti.push(...sistemaManodopera(dati));
   if (!(dati.voci || []).length) mancanti.push('Stima del danno: nessuna voce ricavata dai documenti');
   if (!String(dati.beneficiario || '').trim()) mancanti.push('Beneficiario e IBAN per la liquidazione');
