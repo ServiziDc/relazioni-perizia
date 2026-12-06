@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="it" data-tema="scuro">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: file:">
+<title>Relazioni Perizia</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="banner" class="banner oculto"></div>
+
+<header>
+  <div class="marchio">
+    <img class="logo" src="../../assets/logo.png" alt="S.T.A.I. s.r.l.">
+    <div>
+      <h1>Relazioni Perizia</h1>
+      <p class="sub">S.T.A.I. s.r.l. — analisi materiali e stesura rapporto</p>
+    </div>
+  </div>
+  <nav>
+    <button class="tab attiva" data-vista="materiali">1. Materiali</button>
+    <button class="tab" data-vista="revisione">2. Revisione</button>
+    <button class="tab" data-vista="impostazioni">Impostazioni</button>
+  </nav>
+  <span id="versione" class="versione"></span>
+</header>
+
+<main>
+  <!-- ------- MATERIALI ------- -->
+  <section id="vista-materiali" class="vista attiva">
+    <div id="drop" class="drop">
+      <strong>Trascina qui foto e documenti</strong>
+      <span>denuncia, verbale, preventivi, carta di circolazione, foto del danno — JPG, PNG, PDF, DOCX</span>
+      <span class="riga centrata">
+        <button id="sfoglia" class="secondario">Scegli i file…</button>
+        <button id="sfoglia-cartella" class="secondario">Aggiungi una cartella…</button>
+      </span>
+      <span class="minuto">Legge anche dentro gli archivi .zip e i messaggi di Outlook .msg, allegati compresi</span>
+    </div>
+
+    <ul id="elenco" class="elenco"></ul>
+
+    <label class="campo">
+      <span>Indicazioni per la stesura <em>(facoltative)</em></span>
+      <textarea id="note" rows="4" placeholder="Es. riapertura, già liquidati € 2.500,00 in prima apertura. Importo concordato verbalmente con il legale di controparte."></textarea>
+    </label>
+
+    <div class="azioni">
+      <button id="analizza" class="primario" disabled>Analizza e prepara la relazione</button>
+      <button id="svuota" class="secondario">Svuota elenco</button>
+      <span id="stato" class="stato"></span>
+    </div>
+  </section>
+
+  <!-- ------- REVISIONE ------- -->
+  <section id="vista-revisione" class="vista">
+    <div id="avvisi"></div>
+    <div class="griglia">
+      <label class="campo"><span>Compagnia</span><input id="f-compagnia"></label>
+      <label class="campo"><span>Garanzia</span>
+        <select id="f-garanzia">
+          <option>R.C.A.</option><option>R.C.T.</option><option>R.C.G.</option><option>Incendio</option><option>Furto</option><option>Altro</option>
+        </select>
+      </label>
+      <label class="campo"><span>Sinistro n.</span><input id="f-sinistro"></label>
+      <label class="campo"><span>Polizza n.</span><input id="f-polizza"></label>
+      <label class="campo"><span>Agenzia</span><input id="f-agenzia"></label>
+      <label class="campo"><span>Modello di rapporto</span>
+        <select id="f-modelloRapporto">
+          <option value="">Automatico dalla garanzia</option>
+          <option value="rca">R.C.A. — 11 punti, carta intestata grafica</option>
+          <option value="rct">R.C.T. / R.C.G. — 14 punti, intestazione testuale</option>
+        </select>
+      </label>
+      <label class="campo"><span>Contraente</span><input id="f-contraente"></label>
+      <label class="campo"><span>Controparte</span><input id="f-controparte"></label>
+      <label class="campo"><span>Data sinistro</span><input id="f-dataSinistro"></label>
+      <label class="campo"><span>Data incarico</span><input id="f-dataIncarico"></label>
+      <label class="campo"><span>Data 1° sopralluogo</span><input id="f-dataSopralluogo"></label>
+      <label class="campo"><span>Data restituzione</span><input id="f-dataRestituzione"></label>
+      <label class="campo"><span>Franchigie / scoperti</span><input id="f-franchigie"></label>
+    </div>
+
+    <label class="campo"><span>Luogo del sinistro</span><input id="f-luogo"></label>
+    <label class="campo rct"><span>Descrizione del rischio / attività</span><input id="f-descrizioneRischio"></label>
+    <label class="campo"><span>Valore assicurato</span><input id="f-valoreAssicurato"></label>
+    <label class="campo"><span>Garanzie di polizza interessate</span><textarea id="f-garanzieInteressate" rows="2"></textarea></label>
+    <label class="campo"><span>Controparte — indirizzo e C.F./P.IVA</span><textarea id="f-contropartreDettaglio" rows="2"></textarea></label>
+    <div class="griglia">
+      <label class="campo nonrct"><span>Potenziale rivalsa</span><input id="f-rivalsa"></label>
+      <label class="campo rct"><span>Altre assicurazioni</span><input id="f-altreAssicurazioni"></label>
+      <label class="campo"><span>Sinistri precedenti</span><input id="f-sinistriPrecedenti"></label>
+    </div>
+    <label class="campo"><span>Modalità, cause del sinistro e natura del danno</span><textarea id="f-dinamica" rows="6"></textarea></label>
+    <label class="campo"><span>Compatibilità dei danni <em>(vuoto = punto omesso)</em></span><textarea id="f-compatibilita" rows="3"></textarea></label>
+
+    <fieldset>
+      <legend>Dati veicolo <em>(lasciare vuoto se non pertinente)</em></legend>
+      <div class="griglia">
+        <label class="campo"><span>Marca e modello</span><input id="f-v-marcaModello"></label>
+        <label class="campo"><span>Targa</span><input id="f-v-targa"></label>
+        <label class="campo"><span>Prima immatricolazione</span><input id="f-v-immatricolazione"></label>
+        <label class="campo"><span>Valore ante sinistro</span><input id="f-v-valoreAnte"></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Stima del danno</legend>
+      <label class="campo"><span>Riga di premessa <em>(a capo ogni ~62 caratteri)</em></span><textarea id="f-premessaStima" rows="2"></textarea></label>
+      <label class="campo"><span>Lavorazione introduttiva <em>(solo modello R.C.T., vuoto = riga omessa)</em></span><textarea id="f-lavorazione" rows="2"></textarea></label>
+      <table class="voci">
+        <thead><tr><th>Descrizione lavorazione</th><th class="num">Importo €</th><th></th></tr></thead>
+        <tbody id="voci"></tbody>
+      </table>
+      <button id="aggiungi-voce" class="secondario piccolo">+ Aggiungi voce</button>
+
+      <table class="voci">
+        <thead><tr><th>Importi a dedurre</th><th class="num">Importo €</th><th></th></tr></thead>
+        <tbody id="deduzioni"></tbody>
+      </table>
+      <button id="aggiungi-deduzione" class="secondario piccolo">+ Aggiungi deduzione</button>
+
+      <div class="totali">
+        <label class="campo inline"><span>Etichetta totale</span><input id="f-etichettaTotale" value="Danno risarcibile"></label>
+        <div class="totale">Totale: <strong id="totale">€ 0,00</strong></div>
+      </div>
+    </fieldset>
+
+    <label class="campo"><span>Osservazioni – Note conclusive</span><textarea id="f-note" rows="7"></textarea></label>
+    <label class="campo"><span>Frase di introduzione alle coordinate bancarie</span><textarea id="f-fraseLiquidazione" rows="2"></textarea></label>
+    <label class="campo"><span>Beneficiario e IBAN <em>(nome e IBAN su due righe)</em></span><textarea id="f-beneficiario" rows="2"></textarea></label>
+    <label class="campo"><span>Frasi di rito finali <em>(una per riga)</em></span><textarea id="f-frasiChiusura" rows="3"></textarea></label>
+    <label class="campo"><span>Allegati <em>(uno per riga)</em></span><textarea id="f-allegati" rows="4"></textarea></label>
+
+    <fieldset>
+      <legend>Salvataggio del fascicolo</legend>
+      <label class="campo"><span>Cartella in cui creare il fascicolo</span>
+        <span class="riga"><input id="s-padre" readonly><button id="s-cambia" class="secondario">Cambia…</button></span>
+      </label>
+      <label class="campo"><span>Nome della cartella del fascicolo</span>
+        <span class="riga"><input id="s-cartella"><button id="s-rigenera" class="secondario" title="Ricalcola dal modello nelle impostazioni">↺</button></span>
+      </label>
+      <label class="campo"><span>Nome del file Word</span><input id="s-file"></label>
+      <label class="spunta"><input type="checkbox" id="s-copia" checked>
+        <span>Copia nel fascicolo anche foto e documenti analizzati</span></label>
+      <label class="spunta"><input type="checkbox" id="s-zip" checked>
+        <span>Crea anche lo ZIP da inviare alla compagnia</span></label>
+      <div id="s-allegati-zip" class="allegatizip"></div>
+      <p class="stato" id="s-anteprima"></p>
+    </fieldset>
+
+    <div class="azioni">
+      <button id="genera" class="primario">Crea il fascicolo</button>
+      <button id="genera-solo" class="secondario">Solo il Word, scelgo io dove…</button>
+      <button id="torna" class="secondario">← Torna ai materiali</button>
+      <span id="stato2" class="stato"></span>
+    </div>
+    <div id="esito" class="esito oculto"></div>
+  </section>
+
+  <!-- ------- IMPOSTAZIONI ------- -->
+  <section id="vista-impostazioni" class="vista">
+    <h2>Aspetto</h2>
+    <div class="temi">
+      <button class="tema" data-tema="chiaro"><b>Modalità chiara</b>
+        <span class="saggio"><i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i></span></button>
+      <button class="tema" data-tema="scuro"><b>Modalità scura</b>
+        <span class="saggio"><i class="s1"></i><i class="s2"></i><i class="s3"></i><i class="s4"></i></span></button>
+      <button class="tema" data-tema="sistema"><b>Come Windows</b>
+        <span class="saggio"><i class="s1"></i><i class="c1"></i><i class="s3"></i><i class="s4"></i></span></button>
+    </div>
+
+    <h2>Intelligenza artificiale</h2>
+    <label class="campo"><span>Chiave API Anthropic</span>
+      <input id="c-apiKey" type="password" placeholder="sk-ant-…" autocomplete="off">
+      <em>Salvata cifrata nel profilo di Windows (DPAPI), mai in un file del progetto. In alternativa si può impostare la variabile d'ambiente ANTHROPIC_API_KEY.</em>
+    </label>
+    <div class="griglia">
+      <label class="campo"><span>Modello</span><input id="c-modello" list="modelli"><datalist id="modelli"></datalist></label>
+      <div class="campo"><span>&nbsp;</span><button id="test" class="secondario">Verifica connessione</button></div>
+    </div>
+    <p id="esito-test" class="stato"></p>
+
+    <h2>Studio</h2>
+    <div class="griglia">
+      <label class="campo"><span>Perito</span><input id="c-perito"></label>
+      <label class="campo"><span>Verificatore</span><input id="c-verificatore"></label>
+      <label class="campo"><span>Città</span><input id="c-citta"></label>
+      <label class="campo"><span>Iniziali in fondo al rapporto</span><input id="c-iniziali" placeholder="M.C.B."></label>
+    </div>
+
+    <h2>Modelli di rapporto</h2>
+    <p class="stato" id="elenco-modelli">I rapporti vengono generati dai template dello studio: nessun paragrafo viene ricostruito, vengono riempiti i soli valori.</p>
+
+    <h2>File e fascicoli</h2>
+    <label class="campo"><span>Cartella in cui creare i fascicoli</span>
+      <span class="riga"><input id="c-cartellaOutput" readonly><button id="scegli-cartella" class="secondario">Cambia…</button></span>
+    </label>
+    <label class="campo"><span>Modello del nome della cartella</span>
+      <input id="c-schemaCartella">
+      <em>Segnaposto disponibili: {data} {anno} {mese} {sinistro} {polizza} {contraente} {controparte} {compagnia} {garanzia} {perito}</em>
+    </label>
+    <p class="stato" id="anteprima-schema"></p>
+    <div class="griglia">
+      <label class="campo"><span>Sottocartella per foto e documenti</span>
+        <input id="c-sottocartellaMateriali" placeholder="vuoto = accanto al Word">
+        <em>Lascia vuoto per tenerli nella stessa cartella del Word, come nei tuoi fascicoli.</em>
+      </label>
+      <label class="campo"><span>Al termine dell'analisi</span>
+        <select id="c-modalitaSalvataggio">
+          <option value="chiedi">Mi lascia scegliere nome e percorso</option>
+          <option value="automatico">Crea subito il fascicolo senza chiedere</option>
+        </select>
+      </label>
+    </div>
+    <label class="spunta"><input type="checkbox" id="c-salvaDocumentazione">
+      <span>Copia sempre nel fascicolo anche foto e documenti analizzati</span></label>
+    <label class="spunta"><input type="checkbox" id="c-creaZipCompagnia">
+      <span>Crea sempre lo ZIP da inviare alla compagnia (Word + allegati)</span></label>
+    <label class="campo"><span>Numero massimo di foto da far analizzare</span>
+      <input id="c-maxFoto" type="number" min="5" max="200">
+      <em>Le cartelle dei periti arrivano spesso con centinaia di foto: oltre questo numero vengono saltate e te lo segnala.</em>
+    </label>
+
+    <h2>Aggiornamenti</h2>
+    <p class="stato" id="stato-agg">L'app si aggiorna da sola tramite GitHub all'avvio.</p>
+    <button id="controlla-agg" class="secondario">Controlla adesso</button>
+
+    <div class="azioni">
+      <button id="salva-cfg" class="primario">Salva impostazioni</button>
+      <span id="stato3" class="stato"></span>
+    </div>
+  </section>
+</main>
+
+<div id="velo" class="velo oculto"><div class="spinner"></div><p id="velo-testo">Analisi in corso…</p></div>
+<script src="app.js"></script>
+</body>
+</html>
