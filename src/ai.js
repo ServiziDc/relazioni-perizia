@@ -8,8 +8,8 @@ const SCHEMA = {
   type: 'object',
   properties: {
     compagnia: { type: 'string', description: 'Compagnia assicurativa destinataria, es. UNIPOL S.p.A. oppure Linear Assicurazioni' },
-    sinistro: { type: 'string', description: 'Numero sinistro nel formato presente nei documenti' },
-    polizza: { type: 'string' },
+    sinistro: { type: 'string', description: 'Numero sinistro con il trattino al posto della barra: "1-8101-2026-0810356", mai "1/8101/2026/0810356"' },
+    polizza: { type: 'string', description: 'Solo le ultime due parti del numero di polizza, unite dal trattino: da "1/230/118992649" si scrive "230-118992649"' },
     agenzia: { type: 'string', description: 'SOLO il numero dell\'agenzia, cifre e nient\'altro (es. "39693"). Mai il nome, la città o la parola Agenzia. Se nei documenti non c\'è, lascia vuoto' },
     contraente: { type: 'string' },
     controparte: { type: 'string', description: 'Solo nome della controparte' },
@@ -137,7 +137,9 @@ Scegli il caso che corrisponde ai documenti e scrivi in quello stile. Sono le fo
 REGOLA DI LUNGHEZZA: le osservazioni sono brevi. Nei casi semplici bastano una o due frasi, come in questo esempio dello studio:
 "A seguito della ricezione del preventivo di ripristino trasmesso dalla controparte, esaminata la documentazione prodotta, riteniamo la richiesta economica formulata congrua rispetto ai danni riscontrati e agli interventi necessari."
 Non allungare con premesse, riepiloghi di quanto già scritto nei punti precedenti o frasi di cortesia. Si arriva a tre o quattro capoversi solo quando il caso lo impone davvero: perizia unilaterale, responsabilità da valutare, riscontri esterni da citare.
-IN FONDO ALLE OSSERVAZIONI, quando il dato c'è, va il nome della controparte seguito dal suo IBAN: va messo nel campo "beneficiario", non dentro "note".
+NELLE OSSERVAZIONI NON SI PARLA DI SOLDI. Vietato scrivere "oltre IVA", "IVA esclusa", "IVA compresa", e vietato ripetere importi, cifre, percentuali o riferimenti al costo delle lavorazioni: quello sta nella stima, che è il punto apposito. Si dice se la richiesta è congrua, se l'importo è stato concordato e con chi, non quanto.
+Unica eccezione: se il perito lo chiede espressamente nelle indicazioni iniziali, allora puoi trattare l'IVA o i costi nelle osservazioni.
+IN FONDO ALLE OSSERVAZIONI, quando il dato c'è, va il nome della controparte seguito dal suo IBAN: va messo nel campo "beneficiario", non dentro "note". L'IBAN non è un riferimento di costo e ci va sempre.
 
 R.C.A., importo concordato:
 "L'importo del danno è stato concordato verbalmente con il Sig. <nome>, <ruolo> di controparte."
@@ -180,7 +182,7 @@ In una R.C.T. le osservazioni devono sempre prendere posizione su tre cose: la c
 
 Note che si aggiungono quando il caso lo richiede:
 "La controparte risulta essere assistita dall'Avvocato <nome> – <telefono>."
-"La controparte ha richiesto la liquidazione dell'IVA relativa alle spese di ripristino, precisando che provvederà a trasmettere direttamente alla Compagnia la relativa fattura non appena ne sarà in possesso."
+Solo se il perito lo chiede nelle indicazioni iniziali, si può aggiungere la nota sull'IVA, nella forma: "La controparte ha richiesto la liquidazione dell'IVA relativa alle spese di ripristino, precisando che provvederà a trasmettere direttamente alla Compagnia la relativa fattura non appena ne sarà in possesso." Senza quella richiesta, dell'IVA non si parla.
 
 - frasiChiusura: "Rimaniamo a disposizione della Compagnia per ogni eventuale ulteriore necessità." va quasi sempre, e nelle perizie unilaterali va sempre. Quando la liquidazione è rimessa alla Compagnia si aggiunge "Rimettiamo alla Compagnia ogni determinazione in ordine al prosieguo liquidativo."
 - beneficiario: nome e IBAN, nella forma "<Nome Cognome o Ragione sociale> – IBAN: IT..."
@@ -315,8 +317,43 @@ const FISSE_RCA = {
   rivalsa: 'Non sono emerse possibilità di rivalse.'
 };
 
-function controlla(dati) {
+/* nelle osservazioni non si parla di IVA ne' di importi, salvo richiesta del perito */
+function soldiNelleNote(note) {
+  const t = String(note || '');
+  const iva = /\biva\b/i.test(t);
+  const cifre = /(?:€\s?[\d.]+|[\d.]+\s?(?:euro|€)|\b\d{1,3}(?:\.\d{3})+,\d{2}\b)/i.test(t);
+  return { iva, cifre, trovato: iva || cifre };
+}
+
+/** nei rapporti dello studio il numero di sinistro usa il trattino, mai la barra */
+function numeroSinistro(valore) {
+  return String(valore || '').trim()
+    .replace(/[\u2010-\u2015\u2212]/g, '-')      // trattini tipografici
+    .replace(/\s*[\/\\]\s*/g, '-')
+    .replace(/\s*-\s*/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+/** della polizza si riportano solo le ultime due parti, unite dal trattino */
+function numeroPolizza(valore) {
+  const pezzi = numeroSinistro(valore).split('-').filter(Boolean);
+  return pezzi.length > 2 ? pezzi.slice(-2).join('-') : pezzi.join('-');
+}
+
+function controlla(dati, indicazioni = '') {
   const mancanti = [];
+
+  if (dati.sinistro !== undefined) dati.sinistro = numeroSinistro(dati.sinistro);
+  if (dati.polizza !== undefined) {
+    const prima = String(dati.polizza || '').trim();
+    dati.polizza = numeroPolizza(prima);
+    if (prima && dati.polizza && numeroSinistro(prima) !== dati.polizza) {
+      mancanti.push(`Polizza: riportate le ultime due parti (${dati.polizza}); nei documenti risulta "${prima}"`);
+    }
+  }
+  if (dati.sinistro && !/^\d-\d{4}-\d{4}-\d{7}$/.test(dati.sinistro)) {
+    mancanti.push(`Sinistro n. ${dati.sinistro}: controlla il formato, nei rapporti dello studio è tipo 1-8101-2026-0810356`);
+  }
   const eRca = /R\.?C\.?A/i.test(String(dati.garanzia || ''));
 
   // nelle R.C.A. due voci sono formule fisse: si riportano sempre identiche,
@@ -378,6 +415,13 @@ function controlla(dati) {
   }
   if (!(dati.voci || []).length) mancanti.push('Stima del danno: nessuna voce ricavata dai documenti');
   if (!String(dati.beneficiario || '').trim()) mancanti.push('Beneficiario e IBAN per la liquidazione');
+
+  const chiesto = /\biva\b|cost|prezz|import/i.test(String(indicazioni || ''));
+  if (!chiesto) {
+    const s = soldiNelleNote(dati.note);
+    if (s.iva) mancanti.push('Osservazioni: compare l\'IVA, che non va citata se non l\'hai chiesto tu nelle indicazioni');
+    else if (s.cifre) mancanti.push('Osservazioni: compaiono degli importi, che vanno lasciati alla stima');
+  }
   dati.daVerificare = [...new Set([...(dati.daVerificare || []), ...mancanti])];
   return dati;
 }
@@ -423,7 +467,7 @@ async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg, archiv
   for (let i = 0; i < tentativi.length; i++) {
     try {
       const r = await chiamata(apiKey, tentativi[i].corpo);
-      const d = controlla(estrai(r));
+      const d = controlla(estrai(r), note);
       d._uso = r.usage;
       d._metodo = tentativi[i].nome;
       d._ricerche = (r.usage && r.usage.server_tool_use && r.usage.server_tool_use.web_search_requests) || 0;

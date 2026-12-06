@@ -34,6 +34,7 @@ function disegnaElenco() {
     const li = el('li');
     li.append(el('span', 'tipo', TIPI[m.nome.split('.').pop().toLowerCase()] || 'file'));
     li.append(el('span', '', m.nome));
+    if (m.daArchivio) li.append(el('span', 'origine', `da ${m.daArchivio}`));
     li.append(el('span', 'peso', peso(m.dimensione)));
     const b = el('button', '', '✕');
     b.title = 'Rimuovi';
@@ -51,6 +52,20 @@ function aggiungi(nuovi) {
   disegnaElenco();
 }
 
+async function aggiungiDaPercorsi(percorsi) {
+  if (!percorsi.length) return;
+  const archivio = percorsi.some(p => /\.(zip|7z|rar|tar|gz|tgz)$/i.test(p));
+  if (archivio) velo(true, 'Apro gli archivi compressi…');
+  const schede = await window.api.infoFile(percorsi);
+  velo(false);
+  aggiungi(schede);
+}
+
+window.api.onArchivi(problemi => {
+  $('#stato').className = 'stato err';
+  $('#stato').textContent = problemi.join(' ');
+});
+
 $('#sfoglia').onclick = async () => aggiungi(await window.api.scegliFile());
 $('#sfoglia-cartella').onclick = async () => aggiungi(await window.api.scegliCartellaMateriali());
 $('#svuota').onclick = () => { materiali = []; disegnaElenco(); };
@@ -60,7 +75,7 @@ const drop = $('#drop');
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('sopra'); }));
 drop.addEventListener('drop', async e => {
   const percorsi = [...e.dataTransfer.files].map(f => window.electronPath ? window.electronPath(f) : f.path).filter(Boolean);
-  if (percorsi.length) aggiungi(await window.api.infoFile(percorsi));
+  await aggiungiDaPercorsi(percorsi);
 });
 document.addEventListener('dragover', e => e.preventDefault());
 document.addEventListener('drop', e => e.preventDefault());

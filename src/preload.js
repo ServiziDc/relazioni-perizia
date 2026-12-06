@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('api', {
   aggControlla: () => ipcRenderer.invoke('agg:controlla'),
   aggInstalla: () => ipcRenderer.invoke('agg:installa'),
   onAvanzamento: cb => ipcRenderer.on('avanzamento', (_e, m) => cb(m)),
+  onArchivi: cb => ipcRenderer.on('archivi', (_e, m) => cb(m)),
   onAggiornamento: cb => ipcRenderer.on('aggiornamento', (_e, d) => cb(d))
 });
 

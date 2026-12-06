@@ -7,6 +7,7 @@ const { autoUpdater } = require('electron-updater');
 const { analizzaDocumenti, testConnessione } = require('./ai');
 const { estraiContenuti, giornoDelSopralluogo, posizioni } = require('./extract');
 const archivio = require('./archivio');
+const archivi = require('./archivi');
 const { generaRelazione } = require('./docfill');
 
 const CONFIG_PATH = () => path.join(app.getPath('userData'), 'config.json');
@@ -165,20 +166,43 @@ function dentroCartella(radice, limite = 500) {
   return trovati;
 }
 
-function schedaFile(p) {
-  return { path: p, nome: path.basename(p), dimensione: fs.statSync(p).size };
+function schedaFile(p, daArchivio) {
+  const s = { path: p, nome: path.basename(p), dimensione: fs.statSync(p).size };
+  if (daArchivio) s.daArchivio = daArchivio;
+  return s;
 }
 
-/** accetta file e cartelle: le cartelle vengono aperte e ne prende i file */
-ipcMain.handle('file:info', (_e, percorsi) => {
+/** cartella di lavoro dove finiscono i file tirati fuori dagli archivi */
+const CARTELLA_ESTRATTI = () => {
+  const d = path.join(app.getPath('userData'), 'estratti');
+  fs.mkdirSync(d, { recursive: true });
+  return d;
+};
+
+/**
+ * Accetta file, cartelle e archivi compressi.
+ * Le cartelle vengono aperte; gli archivi .zip .7z .rar vengono estratti e al
+ * loro posto entrano nell'elenco i file che contenevano.
+ */
+ipcMain.handle('file:info', async (_e, percorsi) => {
   const out = [];
+  const problemi = [];
   for (const p of percorsi) {
     try {
       const st = fs.statSync(p);
-      if (st.isDirectory()) dentroCartella(p).forEach(f => out.push(schedaFile(f)));
-      else if (st.isFile()) out.push(schedaFile(p));
+      if (st.isDirectory()) { dentroCartella(p).forEach(f => out.push(schedaFile(f))); continue; }
+      if (!st.isFile()) continue;
+      if (archivi.eArchivio(p)) {
+        stato('avanzamento', `Apro ${path.basename(p)}…`);
+        const r = await archivi.apri(p, CARTELLA_ESTRATTI());
+        if (r.ok) r.file.forEach(f => out.push(schedaFile(f, path.basename(p))));
+        else problemi.push(r.messaggio);
+        continue;
+      }
+      out.push(schedaFile(p));
     } catch { /* ignorato */ }
   }
+  if (problemi.length) stato('archivi', problemi);
   return out;
 });
 

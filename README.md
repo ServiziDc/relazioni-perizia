@@ -163,11 +163,19 @@ costruisce l'installer su un computer Windows di GitHub e lo pubblica da solo.
 | PDF | letto direttamente dal modello, anche se scansionato |
 | DOCX | testo estratto con mammoth |
 | **MSG** (Outlook) | mittente, oggetto, corpo **e gli allegati dentro il messaggio**, che vengono analizzati a loro volta |
-| **ZIP** | aperto e analizzato file per file |
+| **ZIP, 7Z, RAR, TAR, GZ** | l'archivio viene aperto e i file che conteneva entrano nell'elenco dei materiali, uno per uno |
 | TXT, EML, CSV | testo |
 
 Puoi trascinare **cartelle intere**, oppure usare "Aggiungi una cartella…": il programma
-scende nelle sottocartelle. Le cartelle dei periti arrivano spesso con centinaia di foto,
+scende nelle sottocartelle.
+
+Gli **archivi compressi** vengono estratti in una cartella di lavoro nel profilo utente e i
+file che contenevano compaiono nell'elenco con l'etichetta dell'archivio di provenienza: da
+lì in poi sono materiali come gli altri, quindi finiscono nell'analisi, nella copia dentro il
+fascicolo e nella scelta degli allegati per la compagnia. Gli .zip vengono aperti
+direttamente; per 7z, rar e gli zip protetti il programma usa 7za, che viaggia con l'app.
+Se un archivio è cifrato con password o illeggibile te lo dice invece di ignorarlo in
+silenzio. Limiti: 300 file e 600 MB per archivio. Le cartelle dei periti arrivano spesso con centinaia di foto,
 quindi oltre il limite impostato (40 di base, modificabile) le foto in più vengono saltate
 e te lo segnala, invece di far esplodere il costo dell'analisi.
 

@@ -1,7 +1,7 @@
 {
   "name": "relazioni-perizia",
   "productName": "Relazioni Perizia",
-  "version": "1.12.0",
+  "version": "1.13.0",
   "description": "Analisi AI di foto e documenti e stesura automatica del rapporto di perizia in Word",
   "author": {
     "name": "Doctor Computer & Software",
@@ -25,7 +25,9 @@
       "src/**/*",
       "assets/**/*",
       "templates/**/*",
-      "package.json"
+      "package.json",
+      "!node_modules/7zip-bin/linux/**",
+      "!node_modules/7zip-bin/mac/**"
     ],
     "win": {
       "target": [
@@ -54,9 +56,13 @@
         "repo": "relazioni-perizia",
         "releaseType": "release"
       }
+    ],
+    "asarUnpack": [
+      "node_modules/7zip-bin/**/*"
     ]
   },
   "dependencies": {
+    "7zip-bin": "^5.2.0",
     "cfb": "^1.2.2",
     "electron-updater": "^6.3.9",
     "exifr": "^7.1.3",
