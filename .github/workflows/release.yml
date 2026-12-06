@@ -1,8 +1,6 @@
-name: Build e pubblicazione Windows
+name: Build Windows su richiesta
 
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
 
 jobs:
