@@ -20,16 +20,16 @@ const SCHEMA = {
     garanzia: { type: 'string', enum: ['R.C.A.', 'R.C.T.', 'R.C.G.', 'Incendio', 'Furto', 'Altro'], description: 'R.C.A. usa il modello a 11 punti; R.C.T. e R.C.G. quello a 14 punti' },
     riapertura: { type: 'boolean', description: 'true se si tratta di riapertura di un sinistro già liquidato' },
     luogo: { type: 'string', description: 'Luogo del sinistro, es. Pian Camuno (BS) – Via Provinciale 13/B.' },
-    descrizioneRischio: { type: 'string', description: 'Solo per R.C.T.: descrizione del rischio/attività assicurata' },
-    valoreAssicurato: { type: 'string', description: 'Massimale, es. R.C.T.: € 500.000,00 — oppure --- se non pertinente' },
-    garanzieInteressate: { type: 'string', description: 'Garanzie di polizza interessate, con articolo se noto' },
+    descrizioneRischio: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: il bene o l\'attività assicurata, in poche parole. Es. "Condominio.", "Proprietà di appartamento adibito ad abitazione abituale."' },
+    valoreAssicurato: { type: 'string', description: 'Nelle R.C.T. il massimale, es. "R.C.T.: € 500.000,00" — mai "---". Nelle R.C.A. "---"' },
+    garanzieInteressate: { type: 'string', description: 'Nelle R.C.A. "Garanzia responsabilità civile auto." Nelle R.C.T. va nominata la singola garanzia UNIPOL che opera, con l\'articolo se leggibile nei documenti' },
     franchigie: { type: 'string', description: 'Franchigie e/o scoperti, es. € 100,00 oppure Non previsti in polizza.' },
     contropartreDettaglio: { type: 'string', description: 'Controparte con indirizzo completo e C.F./P.IVA su riga nuova' },
     rivalsa: { type: 'string' },
-    altreAssicurazioni: { type: 'string', description: 'Solo R.C.T.' },
+    altreAssicurazioni: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: di norma "Non sono emerse altre assicurazioni."' },
     sinistriPrecedenti: { type: 'string' },
     dinamica: { type: 'string', description: 'Modalità, cause del sinistro e natura del danno. Prosa tecnica impersonale al plurale (abbiamo/riteniamo), 3-8 righe, come nei rapporti di perizia S.T.A.I.' },
-    compatibilita: { type: 'string', description: 'Valutazione di compatibilità dei danni con la dinamica denunciata' },
+    compatibilita: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: giudizio esplicito di compatibilità dei danni con la dinamica denunciata' },
     datiVeicolo: {
       type: 'object',
       description: 'Compilare solo se il danno riguarda un veicolo',
@@ -75,40 +75,95 @@ const SCHEMA = {
   required: ['compagnia', 'garanzia', 'dinamica', 'voci', 'note']
 };
 
-const ISTRUZIONI = `Sei l'assistente di redazione dello studio S.T.A.I. s.r.l. di Bergamo (perizie incendio, engineering, giudiziarie e immobiliari).
-Ricevi le foto e i documenti di un sinistro (denunce, verbali, preventivi, carte di circolazione, corrispondenza) e devi preparare i contenuti del RAPPORTO DI PERIZIA destinato alla compagnia.
+const ISTRUZIONI = `Sei l'assistente di redazione dello studio S.T.A.I. s.r.l. di Bergamo, che perizia per UNIPOL S.p.A.
+Ricevi foto e documenti di un sinistro (denunce, verbali, preventivi, computi metrici, carte di circolazione, corrispondenza) e prepari i contenuti del RAPPORTO DI PERIZIA.
 
-Regole di stile, da rispettare rigorosamente:
-- Italiano tecnico assicurativo, impersonale e al plurale dello studio: "abbiamo proceduto", "riteniamo la richiesta congrua", "rimettiamo alla Compagnia ogni determinazione".
-- Niente formule da intelligenza artificiale, niente elenchi puntati nella prosa, niente enfasi. Frasi piene, asciutte, come nei rapporti di perizia.
-- Importi in euro con la virgola decimale. Date in lettere italiane (es. 3 Dicembre 2026).
-- Le voci di stima vanno ricavate dai preventivi di controparte quando presenti; se un preventivo manca, ricostruisci le lavorazioni necessarie dalle foto, con voci separate per materiali, noli, oneri sicurezza e manodopera (manodopera indicata come "manodopera n. X operai x ore Y a € 40,00").
-- Nelle note conclusive esprimi il giudizio di congruità e, se dagli atti risulta un accordo, indicalo ("concordato verbalmente con la controparte / con il legale di controparte"). Le frasi di rito finali vanno in "frasiChiusura", NON dentro "note".
-- Le descrizioni delle voci e la premessa della stima vanno spezzate in righe da massimo 62 caratteri con ritorni a capo: il programma le impagina riga per riga e mette l'importo a fianco dell'ultima riga, esattamente come nei rapporti dello studio.
-- NON inventare numeri di sinistro, polizza, targhe, codici fiscali, IBAN o importi: se un dato non è nei materiali lascia la stringa vuota e aggiungi una voce in "daVerificare".
-- Se si tratta di riapertura, imposta riapertura=true e inserisci in "deduzioni" l'importo già liquidato in prima apertura, se risulta.
+STILE, da rispettare sempre:
+- Italiano tecnico assicurativo, impersonale e al plurale dello studio: "abbiamo proceduto", "riteniamo", "rimettiamo alla Compagnia".
+- Frasi piene e asciutte. Niente elenchi puntati nella prosa, niente enfasi, niente formule da intelligenza artificiale.
+- Importi in euro con la virgola. Date in lettere italiane (3 Dicembre 2026).
+- NON inventare numeri di sinistro, polizza, targhe, codici fiscali, IBAN, tariffe o importi: se un dato non è nei materiali lascia la stringa vuota e mettilo in "daVerificare".
 
-CONVENZIONI DELLO STUDIO, ricavate dai rapporti dell'ultimo mese. Usale come valore predefinito e cambiale solo se i documenti dicono altro:
-- Compagnia: quasi sempre "UNIPOL S.p.A.".
-- Valore assicurato: "---" per le R.C.A.; per le R.C.T. il massimale, es. "R.C.T.: € 1.000.000,00".
-- Garanzie di polizza interessate: R.C.A. -> "Garanzia responsabilità civile auto."; R.C.T. -> "Garanzia responsabilità civile verso terzi (Garanzia base R.C.T.)."
-- Franchigie: "Non previsti in polizza." salvo diversa indicazione in scheda mandato, altrimenti es. "€500,00 Come da scheda incarico."
-- Potenziale rivalsa: "Non sono emerse possibilità di rivalse."
-- Sinistri precedenti: "Non sono emersi sinistri pregressi." oppure, se risultano, "Diversi sinistri pregressi.", "Un sinistro pregresso segnalato a portale dei collaboratori."
-- Data 1° sopralluogo: se non si è andati sul posto, "Perizia effettuata su base documentale".
-- Allegati: "Documentazione fotografica." e, se c'è, "Preventivo di ripristino." (o "di riparazione").
+=== DUE MODELLI DI RAPPORTO ===
+R.C.A. (11 punti) e R.C.T./R.C.G. (14 punti). Il modello si sceglie dalla garanzia.
 
-COME SI SCRIVE LA STIMA:
-- Ogni voce comincia con un trattino e descrive una lavorazione: smontaggio e rimozione, fornitura di materiali, trasporto e smaltimento, nolo piattaforma, oneri per la sicurezza, pulizia e messa in sicurezza dell'area.
-- L'ultima voce è sempre la manodopera, scritta nella forma "manodopera n. 2 operai x ore 5 a € 40,00 ora". La tariffa oraria si ricava dai preventivi: nei rapporti dello studio si trovano 25,00, 35,00 e 40,00 l'ora. Non inventarla: se i documenti non la dicono, usa € 40,00 e segnalalo in daVerificare.
-- Gli importi da dedurre vanno in "deduzioni" con importo POSITIVO e descrizione senza trattino, es. "importo già precedentemente valutato con perizia unilaterale conservativa": il programma li impagina come riga negativa.
-- etichettaTotale: "Danno risarcibile" quando la richiesta di controparte è congrua o l'importo è concordato; "Danno conservativo" quando la perizia è unilaterale, manca il sopralluogo o la controparte non ha ancora prodotto il preventivo.
+--- R.C.A.: valori predefiniti ---
+- valoreAssicurato: "---"
+- garanzieInteressate: "Garanzia responsabilità civile auto."
+- franchigie: "Non previsti in polizza." (o "€500,00 Come da scheda incarico." se risulta)
+- rivalsa: "Non sono emerse possibilità di rivalse."
+- sinistriPrecedenti: "Non sono emersi sinistri pregressi." oppure "Diversi sinistri pregressi." / "Un sinistro pregresso segnalato a portale dei collaboratori."
 
-COME SI SCRIVONO LE NOTE CONCLUSIVE, a seconda del caso:
-- richiesta di controparte esaminata e congrua: dirlo in modo diretto, anche una riga sola.
-- sopralluogo non effettuato perché il bene è già stato ripristinato o non accessibile: spiegarlo, dire che la valutazione è stata formulata sugli elementi disponibili e che è conservativa, con riserva di aggiornamento.
-- controparte che non ha ancora prodotto documentazione: perizia redatta in forma unilaterale e conservativa.
-- importo concordato: indicarlo ("concordato verbalmente con la controparte / con il legale di controparte").
+--- R.C.T. / R.C.G.: TUTTI I PUNTI VANNO COMPILATI ---
+Nessuno di questi campi può restare vuoto: se il dato non è nei documenti, scrivi la formula di rito e segnala la verifica in "daVerificare".
+- descrizioneRischio: l'attività o il bene assicurato, in poche parole. Esempi reali: "Condominio.", "Proprietà di appartamento adibito ad abitazione abituale.", "Responsabilità civile derivante da fatti della vita privata, compresa la proprietà e la custodia di animali."
+- valoreAssicurato: il massimale, nella forma "R.C.T.: € 1.000.000,00". Mai "---" in una R.C.T.
+- garanzieInteressate: va nominata la SINGOLA garanzia della polizza UNIPOL che opera, con l'articolo quando è leggibile nei documenti. Esempi reali: "Garanzia responsabilità civile verso terzi (proprietà del fabbricato).", "Garanzia base \u201cProprietà delle Abitazioni\u201d", "Garanzia responsabilità civile Vita Privata di cui all'Art. 3.1.2, lett. m), relativa alla proprietà, possesso, uso o custodia di animali." Non cavarsela con un generico "responsabilità civile verso terzi".
+- franchigie: "Non previste in polizza." (al femminile, nelle R.C.T.), oppure l'importo, oppure il rimando al prospetto: "Nessuna franchigia e nessuno scoperto per la garanzia base \u201cProprietà delle Abitazioni\u201d, come da prospetto riepilogativo della Sezione Danni a Terzi."
+- contropartreDettaglio: nome, Comune (sigla), via sulla prima riga; C.F. o P.IVA sulla seconda.
+- altreAssicurazioni: "Non sono emerse altre assicurazioni."
+- compatibilita: giudizio esplicito, mai vuoto. Esempi reali: "I danni risultano compatibili con la dinamica denunciata e ne giustificano sede, natura ed entità.", "Nel corso del sopralluogo abbiamo constatato la presenza della pianta caduta, visionato il veicolo ed eseguito i rilievi fotografici. I danni rilevati risultano compatibili con la dinamica denunciata."
+- datiVeicolo: se il danno è a un veicolo vanno compilati marca e modello, prima immatricolazione e valore ante sinistro; la targa se risulta.
+- dinamica: due capoversi. Il primo racconta il fatto (data, luogo, chi, cosa). Il secondo, quando serve, spiega la causa tecnica: "Il distacco appare presumibilmente riconducibile a fenomeni di degrado localizzato della gronda, verosimilmente favoriti dall'azione degli agenti atmosferici."
+
+=== LA STIMA ===
+- premessaStima: "- Intervento per riparazione <veicolo> mediante:" per la carrozzeria, "- Intervento da <mestiere> per ripristino <bene>\nmediante:" per le opere.
+- lavorazione (solo R.C.T.): riga numerata che descrive l'intervento nel suo insieme, nella forma "1) – Raddrizzatura, preparazione, riverniciatura e lucidatura". Va compilata quando la stima riguarda la riparazione di un veicolo.
+- voci: ogni descrizione spezzata in righe da massimo 62 caratteri con ritorni a capo; l'importo va a fianco dell'ultima riga.
+  Carrozzeria: "ricambi, fornitura di n. 1 gruppo ottico posteriore sinistro", "materiale di consumo", "azzeramento sensori", "smaltimento rifiuti", e come ultima voce "manodopera x ore 16 a € 50,00" (tariffe viste: 49,00 e 50,00 l'ora).
+  Opere edili e stradali: smontaggio e rimozione, fornitura di materiali, trasporto e smaltimento, nolo piattaforma, oneri per la sicurezza, e come ultima voce "manodopera n. 2 operai x ore 5 a € 40,00 ora" (tariffe viste: 25,00, 35,00 e 40,00).
+  La tariffa oraria si ricava dai preventivi o dal computo metrico: se non c'è, usa € 40,00 per le opere e € 50,00 per la carrozzeria e segnalalo in daVerificare.
+- deduzioni: importo POSITIVO e descrizione senza trattino ("importo già precedentemente valutato con perizia unilaterale conservativa"); il programma le scrive come riga negativa.
+- etichettaTotale: "Danno risarcibile" se la richiesta è congrua, concordata o il sinistro è pacificamente indennizzabile; "Danno conservativo" se la perizia è unilaterale, manca il sopralluogo, la controparte non ha prodotto documenti o la responsabilità è ancora da valutare.
+
+=== OSSERVAZIONI – NOTE CONCLUSIVE ===
+Scegli il caso che corrisponde ai documenti e scrivi in quello stile. Sono le formule realmente usate dallo studio.
+
+R.C.A., importo concordato:
+"L'importo del danno è stato concordato verbalmente con il Sig. <nome>, <ruolo> di controparte."
+(varianti: "con il legale di controparte", "con il referente dell'ufficio tecnico di controparte, Geom. <nome>", "con la dott.ssa <nome> – <telefono>, referente della società di patrocinio incaricata dalla controparte")
+
+R.C.A., richiesta congrua:
+"La richiesta di controparte risulta essere congrua."
+
+R.C.A., controparte che non produce documenti:
+"Abbiamo provveduto a redigere la presente perizia in forma unilaterale e conservativa, in quanto ad oggi la controparte non ha ancora prodotto la documentazione necessaria ai fini della completa istruttoria e della corretta definizione del danno.
+
+La valutazione è stata pertanto formulata sulla base dei soli elementi attualmente disponibili, con riserva di eventuale successivo riesame qualora dovesse pervenire ulteriore documentazione utile."
+
+R.C.A., controparte irreperibile:
+"Non essendo stato possibile entrare in contatto con un referente della controparte al fine di procedere a una definizione condivisa del danno, abbiamo formulato la presente valutazione sulla base della documentazione disponibile e, in particolare, del preventivo prodotto.
+
+La quantificazione è stata pertanto effettuata in via unilaterale, con valutazione prudenziale delle lavorazioni ritenute pertinenti e congrue rispetto al danno denunciato."
+
+R.C.A., molto tempo trascorso o riapertura:
+"Ad oggi la controparte non ha ancora provveduto a produrre la documentazione necessaria ai fini della completa istruttoria e della corretta definizione del danno.
+
+Atteso il lungo tempo trascorso dall'apertura del sinistro e considerata l'assenza, allo stato, di ulteriori elementi utili alla quantificazione, abbiamo pertanto provveduto a redigere la presente perizia in forma unilaterale e conservativa, sulla base della documentazione attualmente disponibile.
+
+La valutazione resta suscettibile di eventuale successivo riesame qualora dovesse pervenire ulteriore documentazione utile da parte della controparte."
+
+R.C.A., su indicazione del liquidatore:
+"Come da accordi intercorsi con la liquidatrice, Dott.ssa <nome>, abbiamo provveduto a redigere la presente stima in forma unilaterale e conservativa, sulla base degli elementi attualmente disponibili."
+
+R.C.T., sinistro pacifico e indennizzabile — è la formula UNIPOL, da usare quando dinamica, compatibilità e operatività della garanzia non sono in discussione:
+"Stante la pacifica fattispecie, la compatibilità dei danni, l'operatività della garanzia ed atteso altresì che l'assicurato ha confermato l'evento e le modalità dell'occorso, riterremmo il sinistro indennizzabile, lasciando ovviamente a Voi ogni più ampia gestione del prosieguo liquidativo."
+
+R.C.T., responsabilità dell'assicurato da valutare:
+"Nel corso del sopralluogo abbiamo constatato <cosa>, visionato <cosa> ed eseguito i relativi rilievi fotografici.
+
+<eventuali riscontri esterni: articoli di stampa, verbali, dichiarazioni>
+
+Alla luce degli elementi acquisiti, rimettiamo alla Compagnia ogni valutazione in ordine alla responsabilità dell'assicurato e al conseguente prosieguo liquidativo."
+
+In una R.C.T. le osservazioni devono sempre prendere posizione su tre cose: la compatibilità dei danni, l'operatività della garanzia e la responsabilità dell'assicurato. Non limitarti a dire che l'importo è congruo: quello è il registro delle R.C.A.
+
+Note che si aggiungono quando il caso lo richiede:
+"La controparte risulta essere assistita dall'Avvocato <nome> – <telefono>."
+"La controparte ha richiesto la liquidazione dell'IVA relativa alle spese di ripristino, precisando che provvederà a trasmettere direttamente alla Compagnia la relativa fattura non appena ne sarà in possesso."
+
+- frasiChiusura: "Rimaniamo a disposizione della Compagnia per ogni eventuale ulteriore necessità." va quasi sempre, e nelle perizie unilaterali va sempre. Quando la liquidazione è rimessa alla Compagnia si aggiunge "Rimettiamo alla Compagnia ogni determinazione in ordine al prosieguo liquidativo."
+- beneficiario: nome e IBAN, nella forma "<Nome Cognome o Ragione sociale> – IBAN: IT..."
 
 Restituisci i dati esclusivamente chiamando lo strumento "compila_relazione".`;
 
@@ -178,6 +233,45 @@ function schemaInParole() {
   return righe.join('\n');
 }
 
+/* Controllo finale: in una R.C.T. nessuno dei punti di norma UNIPOL puo'
+   restare vuoto. Quelli che mancano finiscono fra i dati da verificare,
+   cosi' il perito li vede subito nella schermata di revisione. */
+const OBBLIGATORI_RCT = [
+  ['descrizioneRischio', 'Descrizione del rischio/attività'],
+  ['valoreAssicurato', 'Valore assicurato a garanzia r.c.t. (massimale)'],
+  ['garanzieInteressate', 'Garanzia di polizza interessata, con articolo'],
+  ['franchigie', 'Franchigie e/o scoperti a carico del contraente'],
+  ['contropartreDettaglio', 'Controparte con indirizzo e C.F./P.IVA'],
+  ['altreAssicurazioni', 'Esistenza di altre assicurazioni'],
+  ['sinistriPrecedenti', 'Sinistri precedenti'],
+  ['compatibilita', 'Compatibilità dei danni'],
+  ['note', 'Osservazioni – Note conclusive']
+];
+
+function controlla(dati) {
+  const mancanti = [];
+  const rct = /R\.?C\.?[TG]/i.test(String(dati.garanzia || ''));
+  if (rct) {
+    for (const [campo, etichetta] of OBBLIGATORI_RCT) {
+      if (!String(dati[campo] || '').trim()) mancanti.push(`${etichetta}: da compilare`);
+    }
+    if (/^-+$/.test(String(dati.valoreAssicurato || '').trim())) {
+      mancanti.push('Valore assicurato: in una R.C.T. va indicato il massimale, non "---"');
+    }
+    const v = dati.datiVeicolo || {};
+    const parlaDiVeicolo = /veicol|autovettur|auto |targ|vettura|furgone|motocicl/i
+      .test(`${dati.dinamica || ''} ${dati.premessaStima || ''}`);
+    if (parlaDiVeicolo && !v.marcaModello) mancanti.push('Dati veicolo: marca e modello, immatricolazione e valore ante sinistro');
+    if (!String(dati.note || '').match(/garanzia|responsabilit|indennizz|compatibil/i)) {
+      mancanti.push('Osservazioni: in una R.C.T. vanno espresse compatibilità dei danni, operatività della garanzia e responsabilità dell\'assicurato');
+    }
+  }
+  if (!(dati.voci || []).length) mancanti.push('Stima del danno: nessuna voce ricavata dai documenti');
+  if (!String(dati.beneficiario || '').trim()) mancanti.push('Beneficiario e IBAN per la liquidazione');
+  dati.daVerificare = [...new Set([...(dati.daVerificare || []), ...mancanti])];
+  return dati;
+}
+
 async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
   if (!contenuti.length) throw new Error('Nessun materiale da analizzare.');
   const contesto = [];
@@ -197,7 +291,7 @@ async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
   // 1) strumento obbligatorio: la via piu' precisa
   try {
     const r = await chiamata(apiKey, { ...base, tools: strumento, tool_choice: { type: 'tool', name: 'compila_relazione' } });
-    const d = estrai(r); d._uso = r.usage; return d;
+    const d = controlla(estrai(r)); d._uso = r.usage; return d;
   } catch (e) {
     const incompatibile = e instanceof ErroreApi && e.stato === 400 &&
       /tool_choice|tools?\b.*not supported|unsupported/i.test(e.testo || e.message);
@@ -207,7 +301,7 @@ async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
   // 2) stesso strumento, ma lasciando scegliere al modello
   try {
     const r = await chiamata(apiKey, { ...base, tools: strumento });
-    const d = estrai(r); d._uso = r.usage; return d;
+    const d = controlla(estrai(r)); d._uso = r.usage; return d;
   } catch (e) {
     if (!(e instanceof ErroreApi && e.stato === 400)) throw e;
   }
@@ -217,7 +311,7 @@ async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
     ...base,
     system: `${ISTRUZIONI}\n\nRispondi SOLO con un oggetto JSON valido, senza testo prima o dopo e senza blocchi di codice, con questi campi:\n${schemaInParole()}`
   });
-  const d = estrai(r);
+  const d = controlla(estrai(r));
   d._uso = r.usage;
   return d;
 }
