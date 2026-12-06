@@ -130,6 +130,10 @@ function blocchi(contenuti) {
   return out;
 }
 
+class ErroreApi extends Error {
+  constructor(messaggio, stato, testo) { super(messaggio); this.stato = stato; this.testo = testo || ''; }
+}
+
 async function chiamata(apiKey, corpo) {
   const r = await fetch(`${API}/messages`, {
     method: 'POST',
@@ -144,12 +148,34 @@ async function chiamata(apiKey, corpo) {
   if (!r.ok) {
     let msg = testo;
     try { msg = JSON.parse(testo).error.message; } catch {}
-    if (r.status === 401) throw new Error('Chiave API non valida o scaduta.');
-    if (r.status === 404) throw new Error(`Modello non disponibile su questa chiave: ${msg}`);
-    if (r.status === 429) throw new Error('Limite di richieste raggiunto, riprova tra poco.');
-    throw new Error(`Errore API (${r.status}): ${msg}`);
+    if (r.status === 401) throw new ErroreApi('Chiave API non valida o scaduta.', 401, msg);
+    if (r.status === 404) throw new ErroreApi(`Modello non disponibile su questa chiave: ${msg}`, 404, msg);
+    if (r.status === 429) throw new ErroreApi('Limite di richieste raggiunto, riprova tra poco.', 429, msg);
+    throw new ErroreApi(`Errore API (${r.status}): ${msg}`, r.status, msg);
   }
   return JSON.parse(testo);
+}
+
+/** estrae un oggetto JSON dal testo, anche se incorniciato da ``` o da frasi */
+function jsonDaTesto(testo) {
+  let t = String(testo || '').trim();
+  const recinto = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (recinto) t = recinto[1].trim();
+  const inizio = t.indexOf('{');
+  const fine = t.lastIndexOf('}');
+  if (inizio < 0 || fine <= inizio) throw new Error('Il modello non ha restituito i dati della relazione.');
+  return JSON.parse(t.slice(inizio, fine + 1));
+}
+
+/** descrizione dei campi in parole, per i modelli a cui si chiede il JSON diretto */
+function schemaInParole() {
+  const righe = [];
+  for (const [nome, def] of Object.entries(SCHEMA.properties)) {
+    let tipo = def.type === 'array' ? 'elenco' : (def.type === 'object' ? 'oggetto' : def.type === 'boolean' ? 'vero/falso' : def.type === 'number' ? 'numero' : 'testo');
+    if (def.enum) tipo += ` fra: ${def.enum.join(' | ')}`;
+    righe.push(`- ${nome} (${tipo}): ${def.description || ''}`);
+  }
+  return righe.join('\n');
 }
 
 async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
@@ -157,21 +183,43 @@ async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
   const contesto = [];
   if (note && note.trim()) contesto.push({ type: 'text', text: `Indicazioni del perito:\n${note.trim()}` });
   contesto.push({ type: 'text', text: `Perito incaricato: ${cfg.perito}. Verificata da: ${cfg.verificatore}. Sede: ${cfg.citta}.` });
+  const messaggio = [{ role: 'user', content: [...contesto, ...blocchi(contenuti)] }];
+  const base = { model: modello, max_tokens: 8000, system: ISTRUZIONI, messages: messaggio };
+  const strumento = [{ name: 'compila_relazione', description: 'Compila i campi del rapporto di perizia.', input_schema: SCHEMA }];
 
-  const risposta = await chiamata(apiKey, {
-    model: modello,
-    max_tokens: 8000,
-    system: ISTRUZIONI,
-    tools: [{ name: 'compila_relazione', description: 'Compila i campi del rapporto di perizia.', input_schema: SCHEMA }],
-    tool_choice: { type: 'tool', name: 'compila_relazione' },
-    messages: [{ role: 'user', content: [...contesto, ...blocchi(contenuti)] }]
+  const estrai = risposta => {
+    const uso = risposta.content.find(b => b.type === 'tool_use');
+    if (uso) return uso.input;
+    const testo = risposta.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
+    return jsonDaTesto(testo);
+  };
+
+  // 1) strumento obbligatorio: la via piu' precisa
+  try {
+    const r = await chiamata(apiKey, { ...base, tools: strumento, tool_choice: { type: 'tool', name: 'compila_relazione' } });
+    const d = estrai(r); d._uso = r.usage; return d;
+  } catch (e) {
+    const incompatibile = e instanceof ErroreApi && e.stato === 400 &&
+      /tool_choice|tools?\b.*not supported|unsupported/i.test(e.testo || e.message);
+    if (!incompatibile) throw e;
+  }
+
+  // 2) stesso strumento, ma lasciando scegliere al modello
+  try {
+    const r = await chiamata(apiKey, { ...base, tools: strumento });
+    const d = estrai(r); d._uso = r.usage; return d;
+  } catch (e) {
+    if (!(e instanceof ErroreApi && e.stato === 400)) throw e;
+  }
+
+  // 3) nessuno strumento: si chiede direttamente il JSON
+  const r = await chiamata(apiKey, {
+    ...base,
+    system: `${ISTRUZIONI}\n\nRispondi SOLO con un oggetto JSON valido, senza testo prima o dopo e senza blocchi di codice, con questi campi:\n${schemaInParole()}`
   });
-
-  const uso = risposta.content.find(b => b.type === 'tool_use');
-  if (!uso) throw new Error('Il modello non ha restituito i dati della relazione.');
-  const dati = uso.input;
-  dati._uso = risposta.usage;
-  return dati;
+  const d = estrai(r);
+  d._uso = r.usage;
+  return d;
 }
 
 async function testConnessione(apiKey, modello) {
@@ -198,4 +246,4 @@ async function testConnessione(apiKey, modello) {
   }
 }
 
-module.exports = { analizzaDocumenti, testConnessione };
+module.exports = { analizzaDocumenti, testConnessione, jsonDaTesto };

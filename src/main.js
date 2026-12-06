@@ -332,7 +332,7 @@ ipcMain.handle('doc:salvaDossier', async (_e, { dati, cartellaPadre, nomeCartell
 
     return { ok: true, cartella, percorsoDocx, percorsoZip, copiati, nonCopiati };
   } catch (e) {
-    return { ok: false, messaggio: String(e && e.message || e) };
+    return { ok: false, messaggio: `${String(e && e.message || e)} (modello: ${cfg.modello})` };
   }
 });
 

@@ -1,7 +1,7 @@
 {
   "name": "relazioni-perizia",
   "productName": "Relazioni Perizia",
-  "version": "1.7.0",
+  "version": "1.7.1",
   "description": "Analisi AI di foto e documenti e stesura automatica del rapporto di perizia in Word",
   "author": {
     "name": "Doctor Computer & Software",
