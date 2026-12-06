@@ -129,6 +129,8 @@ Nessuno di questi campi può restare vuoto: se il dato non è nei documenti, scr
   opere edili, stradali e impiantistiche: "manodopera n. 2 operai x ore 8 a € 40,00"
   carrozzeria: "manodopera x ore 20 a € 40,00"
   Niente "ora" o "l'ora" in coda all'importo: si chiude con la cifra.
+  L'importo della manodopera NON si inventa e non si prende da un totale: è il prodotto operai × ore × tariffa, e il programma lo ricalcola. Quindi i tre numeri devono essere quelli veri.
+  Se il preventivo non dice le ore, STIMALE tu guardando le lavorazioni e le foto, e dichiara la stima nel campo daVerificare: per esempio la sostituzione di un palo di pubblica illuminazione vale circa 4 ore per 2 operai, il rifacimento di un canale di gronda 4-6 ore per 2 operai, una riparazione di carrozzeria su un pannello 8-10 ore. Scrivi sempre un numero: una manodopera senza ore non si può controllare.
   Carrozzeria: "-ricambi, fornitura di n. 1 gruppo ottico posteriore sinistro", "-materiale di consumo", "-azzeramento sensori", "-smaltimento rifiuti", e come ultima voce "manodopera x ore 20 a € 40,00" (tariffe viste: 40,00, 49,00 e 50,00 l'ora).
   Opere edili e stradali: "-smontaggio e rimozione…", "-fornitura di…", "-trasporto e smaltimento…", "-nolo piattaforma…", "-oneri per la sicurezza…", e come ultima voce "manodopera n. 2 operai x ore 8 a € 40,00" (tariffe viste: 25,00, 35,00 e 40,00).
   La tariffa oraria si ricava dai preventivi o dal computo metrico: se non c'è, usa € 40,00 per le opere e € 50,00 per la carrozzeria e segnalalo in daVerificare.
@@ -344,6 +346,48 @@ function numeroPolizza(valore) {
   return pezzi.length > 2 ? pezzi.slice(-2).join('-') : pezzi.join('-');
 }
 
+/* ---------- la riga della manodopera ----------
+   Forma canonica dei rapporti dello studio:
+     opere        "manodopera n. 2 operai x ore 6 a € 40,00"
+     carrozzeria  "manodopera x ore 15 a € 45,00"
+   L'importo non si prende per buono: si ricalcola operai x ore x tariffa. */
+const numIt = t => Number(String(t).replace(/\./g, '').replace(',', '.'));
+const euroIt = n => n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d),)/g, '.');
+
+function sistemaManodopera(dati) {
+  const avvisi = [];
+  const rct = /R\.?C\.?[TG]/i.test(String(dati.garanzia || ''));
+  for (const voce of (dati.voci || [])) {
+    const testo = String(voce.descrizione || '');
+    if (!/manodopera/i.test(testo)) continue;
+
+    const mOperai = testo.match(/n\.?\s*(\d+)\s*opera/i);
+    const mOre = testo.match(/ore\s*([\d]+(?:[,.]\d+)?)/i);
+    const mTariffa = testo.match(/€\s*([\d.]+(?:,\d{1,2})?)/);
+    if (!mOre || !mTariffa) {
+      avvisi.push('Manodopera: scrivila come "manodopera n. 2 operai x ore 6 a € 40,00" con ore e tariffa, così il programma può fare il conto');
+      continue;
+    }
+    const operai = mOperai ? Number(mOperai[1]) : 1;
+    const ore = numIt(mOre[1]);
+    const tariffa = numIt(mTariffa[1]);
+    const calcolato = Math.round(operai * ore * tariffa * 100) / 100;
+
+    const ore_ = String(mOre[1]).replace('.', ',');
+    voce.descrizione = rct && !mOperai
+      ? `manodopera x ore ${ore_} a € ${euroIt(tariffa)}`
+      : `manodopera n. ${operai} operai x ore ${ore_} a € ${euroIt(tariffa)}`;
+
+    const prima = Number(voce.importo) || 0;
+    if (Math.abs(prima - calcolato) > 0.01) {
+      avvisi.push(`Manodopera: ${operai} × ${ore_} ore × € ${euroIt(tariffa)} fa € ${euroIt(calcolato)}` +
+        (prima ? `, non € ${euroIt(prima)}: ho messo il risultato del conto` : ': importo calcolato dal programma'));
+      voce.importo = calcolato;
+    }
+  }
+  return avvisi;
+}
+
 function controlla(dati, indicazioni = '') {
   const mancanti = [];
 
@@ -417,6 +461,7 @@ function controlla(dati, indicazioni = '') {
       mancanti.push('Osservazioni: in una R.C.T. vanno espresse compatibilità dei danni, operatività della garanzia e responsabilità dell\'assicurato');
     }
   }
+  mancanti.push(...sistemaManodopera(dati));
   if (!(dati.voci || []).length) mancanti.push('Stima del danno: nessuna voce ricavata dai documenti');
   if (!String(dati.beneficiario || '').trim()) mancanti.push('Beneficiario e IBAN per la liquidazione');
 
