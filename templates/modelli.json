@@ -1,0 +1,24 @@
+{
+  "rca": {
+    "file": "template-rca.docx",
+    "etichetta": "R.C.A. — carta intestata grafica, punti 1-11",
+    "tabulazioni": [567, 6804, 7655, 8364, 9214],
+    "colonnaSimbolo": 8364,
+    "colonnaImporto": 9214,
+    "indentVoce": "",
+    "indentManodopera": "\t",
+    "prefissoTotale": "\t                                ",
+    "allegato": "- {testo}"
+  },
+  "rct": {
+    "file": "template-rct.docx",
+    "etichetta": "R.C.T. / R.C.G. — intestazione testuale, punti 1-14",
+    "tabulazioni": [567, 2835, 4536, 6804, 7655, 8364, 9214],
+    "colonnaSimbolo": 8364,
+    "colonnaImporto": 9214,
+    "indentVoce": "\t",
+    "indentManodopera": "\t",
+    "prefissoTotale": "\t\t\t",
+    "allegato": "- {testo}"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "relazioni-perizia",
+  "productName": "Relazioni Perizia",
+  "version": "1.5.2",
+  "description": "Analisi AI di foto e documenti e stesura automatica del rapporto di perizia in Word",
+  "author": {
+    "name": "Doctor Computer & Software",
+    "email": "info@gama-informatica.com"
+  },
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "publish": "electron-builder --publish always"
+  },
+  "build": {
+    "appId": "it.gamainformatica.relazioniperizia",
+    "productName": "Relazioni Perizia",
+    "artifactName": "RelazioniPerizia-Setup-${version}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "assets/**/*",
+      "templates/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Relazioni Perizia",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "installerHeaderIcon": "build/icon.ico"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "ServiziDc",
+        "repo": "relazioni-perizia"
+      }
+    ]
+  },
+  "dependencies": {
+    "cfb": "^1.2.2",
+    "electron-updater": "^6.3.9",
+    "jszip": "^3.10.2",
+    "mammoth": "^1.13.1"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  }
+}
