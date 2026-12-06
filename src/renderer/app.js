@@ -103,8 +103,11 @@ const DA_ALLEGARE = /^(prev|preventiv|verbale|cai|libretto|cessione|fatt|computo
 
 function disegnaAllegatiZip() {
   const box = $('#s-allegati-zip');
+  const scelta = $('#s-scelta-zip');
   box.textContent = '';
-  if (!$('#s-zip').checked) return;
+  const attivo = $('#s-zip').checked;
+  scelta.classList.toggle('oculto', !attivo);
+  if (!attivo) return;
   if (!materiali.length) { box.append(el('span', 'minuto', 'Nessun materiale da allegare.')); return; }
   materiali.forEach((m, i) => {
     const lab = el('label');
@@ -112,11 +115,28 @@ function disegnaAllegatiZip() {
     chk.type = 'checkbox';
     chk.dataset.indice = String(i);
     chk.checked = DA_ALLEGARE.test(m.nome);
+    chk.onchange = contaAllegati;
     lab.append(chk, el('span', '', m.nome));
     box.append(lab);
   });
+  contaAllegati();
 }
 $('#s-zip').onchange = disegnaAllegatiZip;
+
+function spunteZip() { return [...$('#s-allegati-zip').querySelectorAll('input[type=checkbox]')]; }
+
+function contaAllegati() {
+  const tutte = spunteZip();
+  const n = tutte.filter(c => c.checked).length;
+  msg('#zip-conteggio', tutte.length ? `${n} di ${tutte.length} file nello ZIP` : '');
+}
+
+$('#zip-tutti').onclick = () => { spunteZip().forEach(c => c.checked = true); contaAllegati(); };
+$('#zip-nessuno').onclick = () => { spunteZip().forEach(c => c.checked = false); contaAllegati(); };
+$('#zip-consigliati').onclick = () => {
+  spunteZip().forEach(c => { c.checked = DA_ALLEGARE.test(materiali[Number(c.dataset.indice)].nome); });
+  contaAllegati();
+};
 
 function allegatiScelti() {
   return [...$('#s-allegati-zip').querySelectorAll('input:checked')]

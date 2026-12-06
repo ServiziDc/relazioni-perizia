@@ -89,7 +89,7 @@ STILE, da rispettare sempre:
 R.C.A. (11 punti) e R.C.T./R.C.G. (14 punti). Il modello si sceglie dalla garanzia.
 
 --- R.C.A.: come si scrive la dinamica ---
-Nel punto "Modalità, cause del sinistro (come da denuncia/verbale) e natura del danno" il danneggiato NON va mai chiamato per nome: si scrive sempre "la controparte", "di controparte", "del veicolo di controparte", "dell'immobile di controparte". Il nome e i dati del danneggiato stanno soltanto nel punto "Controparte". Questo vale anche per società, Comuni e condomini danneggiati.
+Nel punto "Modalità, cause del sinistro (come da denuncia/verbale) e natura del danno" il danneggiato NON va mai chiamato per nome: si scrive "la controparte", "di controparte", "di proprietà della controparte", "del veicolo di controparte", "dell'immobile di controparte", scegliendo di volta in volta la forma che scorre meglio nella frase. Il nome e i dati del danneggiato stanno soltanto nel punto "Controparte". Questo vale anche per società, Comuni e condomini danneggiati.
 Esempi reali dello studio:
 "Il conducente del veicolo assicurato targato GK078LT, in fase di manovra, andava accidentalmente ad urtare e danneggiare l'unità esterna dell'impianto di condizionamento di controparte."
 "L'operatore del mezzo assicurato targato CE706JM, durante l'esecuzione dei lavori mediante il braccio della betoniera, urtava accidentalmente il canale di gronda dell'immobile di controparte."
@@ -97,12 +97,13 @@ L'assicurato invece si indica come "il conducente del veicolo assicurato targato
 
 FRASI CHE NON VANNO MAI TOCCATE né riscritte: la frase di apertura "In ordine al Vostro pregiato incarico abbiamo proceduto a svolgere gli opportuni accertamenti e dopo aver assunto tutte le possibili informazioni siamo a riferire come segue:" è stampata nel modello e non va riprodotta nei campi.
 
---- R.C.A.: valori predefiniti ---
+--- R.C.A.: formule fisse, da scrivere sempre identiche ---
+- garanzieInteressate: "Garanzia responsabilità civile auto." — sempre questa, senza aggiunte.
+- rivalsa: "Non sono emerse possibilità di rivalse." — sempre questa.
 - valoreAssicurato: "---"
-- garanzieInteressate: "Garanzia responsabilità civile auto."
-- franchigie: "Non previsti in polizza." (o "€500,00 Come da scheda incarico." se risulta)
-- rivalsa: "Non sono emerse possibilità di rivalse."
+- franchigie: "Non previsti in polizza." (o "€500,00 Come da scheda incarico." se risulta dalla scheda mandato)
 - sinistriPrecedenti: "Non sono emersi sinistri pregressi." oppure "Diversi sinistri pregressi." / "Un sinistro pregresso segnalato a portale dei collaboratori."
+- agenzia: solo il numero, cifre e nient'altro.
 
 --- R.C.T. / R.C.G.: TUTTI I PUNTI VANNO COMPILATI ---
 Nessuno di questi campi può restare vuoto: se il dato non è nei documenti, scrivi la formula di rito e segnala la verifica in "daVerificare".
@@ -132,6 +133,11 @@ Nessuno di questi campi può restare vuoto: se il dato non è nei documenti, scr
 
 === OSSERVAZIONI – NOTE CONCLUSIVE ===
 Scegli il caso che corrisponde ai documenti e scrivi in quello stile. Sono le formule realmente usate dallo studio.
+
+REGOLA DI LUNGHEZZA: le osservazioni sono brevi. Nei casi semplici bastano una o due frasi, come in questo esempio dello studio:
+"A seguito della ricezione del preventivo di ripristino trasmesso dalla controparte, esaminata la documentazione prodotta, riteniamo la richiesta economica formulata congrua rispetto ai danni riscontrati e agli interventi necessari."
+Non allungare con premesse, riepiloghi di quanto già scritto nei punti precedenti o frasi di cortesia. Si arriva a tre o quattro capoversi solo quando il caso lo impone davvero: perizia unilaterale, responsabilità da valutare, riscontri esterni da citare.
+IN FONDO ALLE OSSERVAZIONI, quando il dato c'è, va il nome della controparte seguito dal suo IBAN: va messo nel campo "beneficiario", non dentro "note".
 
 R.C.A., importo concordato:
 "L'importo del danno è stato concordato verbalmente con il Sig. <nome>, <ruolo> di controparte."
@@ -303,8 +309,27 @@ function nomeNellaDinamica(dati) {
   return pezzi.some(w => dinamica.includes(w.toLowerCase()));
 }
 
+/* formule che nelle R.C.A. non cambiano mai */
+const FISSE_RCA = {
+  garanzieInteressate: 'Garanzia responsabilità civile auto.',
+  rivalsa: 'Non sono emerse possibilità di rivalse.'
+};
+
 function controlla(dati) {
   const mancanti = [];
+  const eRca = /R\.?C\.?A/i.test(String(dati.garanzia || ''));
+
+  // nelle R.C.A. due voci sono formule fisse: si riportano sempre identiche,
+  // e se il modello aveva scritto altro lo si segnala invece di perderlo
+  if (eRca) {
+    for (const [campo, formula] of Object.entries(FISSE_RCA)) {
+      const scritto = String(dati[campo] || '').trim();
+      if (scritto && scritto !== formula) {
+        mancanti.push(`${campo === 'rivalsa' ? 'Potenziale rivalsa' : 'Garanzie di polizza interessate'}: riportata la formula fissa; il modello aveva scritto "${scritto.slice(0, 90)}"`);
+      }
+      dati[campo] = formula;
+    }
+  }
 
   // Agenzia: solo il numero. Se il modello ci mette altro, si tiene la cifra;
   // se non c'e' nessuna cifra il campo resta vuoto.
