@@ -5,10 +5,13 @@ const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
 
 const { analizzaDocumenti, testConnessione } = require('./ai');
-const { estraiContenuti } = require('./extract');
+const { estraiContenuti, giornoDelSopralluogo, posizioni } = require('./extract');
+const archivio = require('./archivio');
 const { generaRelazione } = require('./docfill');
 
 const CONFIG_PATH = () => path.join(app.getPath('userData'), 'config.json');
+const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+  'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
 let win = null;
 
 /* ---------- impostazioni ---------- */
@@ -68,7 +71,11 @@ function configCompleta() {
     schemaCartella: c.schemaCartella || '{contraenteBreve} - {sinistroCompatto}{riapertura}',
     sottocartellaMateriali: c.sottocartellaMateriali === undefined ? '' : c.sottocartellaMateriali,
     creaZipCompagnia: c.creaZipCompagnia !== false,
-    maxFoto: Number(c.maxFoto) > 0 ? Number(c.maxFoto) : 40
+    maxFoto: Number(c.maxFoto) > 0 ? Number(c.maxFoto) : 40,
+    ricercaWeb: c.ricercaWeb !== false,
+    maxRicerche: Number(c.maxRicerche) > 0 ? Number(c.maxRicerche) : 5,
+    cartellaArchivio: c.cartellaArchivio || '',
+    casiSimili: Number(c.casiSimili) > 0 ? Number(c.casiSimili) : 3
   };
 }
 
@@ -184,6 +191,40 @@ ipcMain.handle('file:cartellaMateriali', async () => {
   return dentroCartella(r.filePaths[0]).map(schedaFile);
 });
 
+/* ---------- archivio delle perizie già fatte ---------- */
+const INDICE_PATH = () => path.join(app.getPath('userData'), 'archivio.json');
+
+function leggiIndice() {
+  try { return JSON.parse(fs.readFileSync(INDICE_PATH(), 'utf8')); } catch { return null; }
+}
+
+ipcMain.handle('arch:stato', () => {
+  const i = leggiIndice();
+  if (!i) return { presente: false };
+  return { presente: true, cartella: i.cartella, quante: i.perizie.length, aggiornato: i.aggiornato };
+});
+
+ipcMain.handle('arch:indicizza', async (_e, cartella) => {
+  try {
+    let scelta = cartella;
+    if (!scelta) {
+      const r = await dialog.showOpenDialog(win, {
+        title: 'Scegli la cartella con le perizie già fatte',
+        properties: ['openDirectory']
+      });
+      if (r.canceled) return { annullato: true };
+      scelta = r.filePaths[0];
+    }
+    const indice = await archivio.indicizza(scelta, m => stato('avanzamento', m));
+    fs.writeFileSync(INDICE_PATH(), JSON.stringify(indice), 'utf8');
+    const cfg = leggiConfig();
+    scriviConfig({ ...cfg, cartellaArchivio: scelta });
+    return { ok: true, cartella: scelta, quante: indice.perizie.length };
+  } catch (e) {
+    return { ok: false, messaggio: String(e && e.message || e) };
+  }
+});
+
 ipcMain.handle('ai:analizza', async (_e, { percorsi, note }) => {
   const cfg = configCompleta();
   if (!cfg.apiKey) {
@@ -191,17 +232,75 @@ ipcMain.handle('ai:analizza', async (_e, { percorsi, note }) => {
   }
   try {
     const contenuti = await estraiContenuti(percorsi, m => stato('avanzamento', m), cfg.maxFoto);
-    stato('avanzamento', 'Analisi AI dei materiali in corso…');
-    const dati = await analizzaDocumenti({ apiKey: cfg.apiKey, modello: cfg.modello, contenuti, note, cfg });
-    return { ok: true, dati, allegatiLetti: contenuti.map(c => ({ nome: c.nome, tipo: c.tipo })) };
+
+    // data e luogo dello scatto, letti dai metadati delle foto
+    const sopralluogo = giornoDelSopralluogo(contenuti.scatti);
+    const luoghi = posizioni(contenuti.scatti);
+    let notaScatti = '';
+    if (sopralluogo) {
+      notaScatti = `Dai metadati delle foto risulta che sono state scattate il ${sopralluogo.data}` +
+        (sopralluogo.ore.length > 1 ? `, fra le ${sopralluogo.ore.sort()[0]} e le ${sopralluogo.ore.sort().slice(-1)[0]}` : ` alle ${sopralluogo.ore[0]}`) +
+        ` (${sopralluogo.quante} scatti).` +
+        (sopralluogo.altriGiorni.length ? ` Altre foto sono di: ${sopralluogo.altriGiorni.join(', ')}.` : '') +
+        ` Se dai documenti non risulta una data diversa, questa è la Data 1° Sopralluogo.`;
+    }
+    if (luoghi.length) {
+      notaScatti += `\nCoordinate rilevate dalle foto: ` +
+        luoghi.slice(0, 6).map(l => `${l.lat}, ${l.lon}`).join(' · ') +
+        `. Servono a confermare il luogo del sinistro: non inventare un indirizzo, usale solo se combaciano con quanto dichiarato.`;
+    }
+
+    // casi simili fra le perizie già fatte: servono da riferimento al modello
+    let testoArchivio = '';
+    let casiUsati = [];
+    const indice = leggiIndice();
+    if (indice && indice.perizie && indice.perizie.length) {
+      stato('avanzamento', 'Cerco fra le perizie già fatte…');
+      const accenno = {
+        garanzia: /r\.?c\.?t/i.test(note || '') ? 'R.C.T.' : '',
+        dinamica: `${note || ''} ${contenuti.filter(c => c.tipo === 'testo').map(c => c.testo).join(' ').slice(0, 4000)}`,
+        premessaStima: '', descrizioneRischio: '', voci: []
+      };
+      casiUsati = archivio.simili(indice, accenno, cfg.casiSimili);
+      testoArchivio = archivio.perIlModello(casiUsati);
+    }
+
+    stato('avanzamento', cfg.ricercaWeb ? 'Analisi in corso, con ricerca su internet dove serve…' : 'Analisi AI dei materiali in corso…');
+    const dati = await analizzaDocumenti({
+      apiKey: cfg.apiKey, modello: cfg.modello, contenuti, note, cfg,
+      archivio: testoArchivio, scatti: notaScatti,
+      ricercaWeb: cfg.ricercaWeb, maxRicerche: cfg.maxRicerche
+    });
+
+    // la data di restituzione e' il giorno in cui si redige il rapporto
+    dati.dataRestituzione = oggiInLettere();
+
+    // se il sopralluogo non risulta dai documenti, vale la data delle foto
+    if (sopralluogo && !String(dati.dataSopralluogo || '').trim()) {
+      dati.dataSopralluogo = sopralluogo.data;
+      dati.daVerificare = [...(dati.daVerificare || []),
+        `Data 1° Sopralluogo presa dai metadati delle foto (${sopralluogo.data}): controllala`];
+    }
+    return {
+      ok: true, dati,
+      allegatiLetti: contenuti.map(c => ({ nome: c.nome, tipo: c.tipo })),
+      casiSimili: casiUsati.map(c => `${c.garanzia} — ${c.file.replace(/\.docx$/i, '')}`),
+      sopralluogo: sopralluogo ? `${sopralluogo.data} (${sopralluogo.quante} foto)` : '',
+      geolocalizzate: luoghi.length,
+      ricerche: dati._ricerche || 0,
+      metodo: dati._metodo || ''
+    };
   } catch (e) {
     return { ok: false, messaggio: String(e && e.message || e) };
   }
 });
 
 /* ---------- nomi di file e cartelle ---------- */
-const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
-  'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+/** la data di oggi, scritta come nei rapporti: 6 Dicembre 2026 */
+function oggiInLettere() {
+  const d = new Date();
+  return `${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()}`;
+}
 
 /** toglie dal nome i caratteri che Windows non accetta */
 function pulisci(nome) {

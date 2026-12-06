@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('api', {
   scegliCartellaMateriali: () => ipcRenderer.invoke('file:cartellaMateriali'),
   infoFile: p => ipcRenderer.invoke('file:info', p),
   analizza: d => ipcRenderer.invoke('ai:analizza', d),
+  archStato: () => ipcRenderer.invoke('arch:stato'),
+  archIndicizza: c => ipcRenderer.invoke('arch:indicizza', c),
   genera: d => ipcRenderer.invoke('doc:genera', d),
   proponiNome: d => ipcRenderer.invoke('doc:proponiNome', d),
   salvaDossier: d => ipcRenderer.invoke('doc:salvaDossier', d),

@@ -38,6 +38,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--fondo);color:var(--testo);font:14px/1.5 "Segoe UI",system-ui,sans-serif}
 h1{font-size:17px;margin:0}
+h3.sotto{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--tenue);margin:20px 0 8px;font-weight:600}
 h2{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--oro);margin:26px 0 10px;border-bottom:1px solid var(--bordo);padding-bottom:6px}
 .sub{margin:0;font-size:12px;color:var(--tenue)}
 .oculto{display:none !important}

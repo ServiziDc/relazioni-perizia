@@ -78,7 +78,12 @@ $('#analizza').onclick = async () => {
     return;
   }
   $('#stato').className = 'stato ok';
-  $('#stato').textContent = 'Analisi completata.';
+  const pezzi = ['Analisi completata.'];
+  if (r.casiSimili && r.casiSimili.length) pezzi.push(`Casi simili usati come riferimento: ${r.casiSimili.join('; ')}.`);
+  if (r.sopralluogo) pezzi.push(`Sopralluogo dedotto dalle foto: ${r.sopralluogo}.`);
+  if (r.geolocalizzate) pezzi.push(`${r.geolocalizzate} foto geolocalizzate.`);
+  if (r.ricerche) pezzi.push(`Ricerche su internet: ${r.ricerche}.`);
+  $('#stato').textContent = pezzi.join(' ');
   datiCorrenti = r.dati;
   popolaForm(r.dati);
   const proposta = await window.api.proponiNome(r.dati);
@@ -217,6 +222,16 @@ function mostraPerGaranzia() {
   $$('.nonrct').forEach(e => e.classList.toggle('oculto', rct));
 }
 $('#f-garanzia').onchange = mostraPerGaranzia;
+
+/* la formula che lo studio usa quando i danni risultano compatibili */
+const FRASE_COMPATIBILE = 'Sulla base delle dichiarazioni acquisite e della documentazione attualmente disponibile, la natura dei danni denunciati risulta compatibile con la dinamica descritta.';
+$('#frase-compatibile').onclick = () => {
+  const c = $('#f-compatibilita');
+  const attuale = c.value.trim();
+  if (attuale.includes(FRASE_COMPATIBILE)) return;
+  c.value = attuale ? `${attuale}\n${FRASE_COMPATIBILE}` : FRASE_COMPATIBILE;
+  c.focus();
+};
 $('#f-modelloRapporto').onchange = mostraPerGaranzia;
 
 function raccogli() {
@@ -312,6 +327,11 @@ async function caricaCfg() {
   $('#c-salvaDocumentazione').checked = cfg.salvaDocumentazione;
   $('#c-creaZipCompagnia').checked = cfg.creaZipCompagnia;
   $('#c-maxFoto').value = cfg.maxFoto;
+  $('#c-ricercaWeb').checked = cfg.ricercaWeb;
+  $('#c-maxRicerche').value = cfg.maxRicerche;
+  $('#c-casiSimili').value = cfg.casiSimili;
+  $('#c-cartellaArchivio').value = cfg.cartellaArchivio || '';
+  statoArchivio();
   applicaTema(cfg.tema);
   anteprimaSchema();
 }
@@ -348,7 +368,11 @@ async function salvaImpostazioni(silenzioso) {
     modalitaSalvataggio: $('#c-modalitaSalvataggio').value,
     salvaDocumentazione: $('#c-salvaDocumentazione').checked,
     creaZipCompagnia: $('#c-creaZipCompagnia').checked,
-    maxFoto: Number($('#c-maxFoto').value) || 40
+    maxFoto: Number($('#c-maxFoto').value) || 40,
+    ricercaWeb: $('#c-ricercaWeb').checked,
+    maxRicerche: Number($('#c-maxRicerche').value) || 5,
+    casiSimili: Number($('#c-casiSimili').value) || 3,
+    cartellaArchivio: $('#c-cartellaArchivio').value
   });
   if (!silenzioso) {
     msg('#stato3', 'Impostazioni salvate.', 'ok');
@@ -378,6 +402,29 @@ $('#test').onclick = async () => {
     r.modelli.forEach(m => { const o = el('option'); o.value = m; dl.append(o); });
   }
 };
+
+/* ---------- archivio delle perizie ---------- */
+async function statoArchivio() {
+  const s = await window.api.archStato();
+  if (!s.presente) { msg('#stato-archivio', 'Nessun archivio collegato: il programma lavora solo sui materiali che carichi.'); return; }
+  const quando = new Date(s.aggiornato).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  msg('#stato-archivio', `${s.quante} perizie lette il ${quando}.`, 'ok');
+}
+
+async function leggiArchivio(cartella) {
+  msg('#stato-archivio', 'Lettura in corso…');
+  velo(true, 'Leggo le perizie già fatte…');
+  const r = await window.api.archIndicizza(cartella || null);
+  velo(false);
+  if (r.annullato) { statoArchivio(); return; }
+  if (!r.ok) { msg('#stato-archivio', r.messaggio, 'err'); return; }
+  $('#c-cartellaArchivio').value = r.cartella;
+  cfg = await window.api.cfgLeggi();
+  msg('#stato-archivio', `Lette ${r.quante} perizie.`, 'ok');
+}
+
+$('#indicizza').onclick = () => leggiArchivio(null);
+$('#riindicizza').onclick = () => leggiArchivio($('#c-cartellaArchivio').value || null);
 
 /* ---------- aggiornamenti ---------- */
 $('#controlla-agg').onclick = async () => {

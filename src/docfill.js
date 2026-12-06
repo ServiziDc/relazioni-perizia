@@ -13,6 +13,15 @@ const JSZip = require('jszip');
 const esc = s => String(s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+const MESI = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno',
+  'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+
+/** la data di oggi, come la scrive lo studio */
+function oggiInLettere() {
+  const d = new Date();
+  return `${d.getDate()} ${MESI[d.getMonth()]} ${d.getFullYear()}`;
+}
+
 function euro(n) {
   const v = Math.abs(Number(n) || 0).toFixed(2).split('.');
   return (Number(n) < 0 ? '-' : '') + v[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + v[1];
@@ -134,7 +143,8 @@ async function generaRelazione(dati, cfg, cartellaTemplate) {
     compagnia: dati.compagnia, sinistro: dati.sinistro, polizza: dati.polizza,
     agenzia: dati.agenzia, contraente: dati.contraente, controparte: dati.controparte,
     dataSinistro: dati.dataSinistro, dataIncarico: dati.dataIncarico,
-    dataSopralluogo: dati.dataSopralluogo, dataRestituzione: dati.dataRestituzione,
+    dataSopralluogo: dati.dataSopralluogo,
+    dataRestituzione: String(dati.dataRestituzione || '').trim() || oggiInLettere(),
     garanzia: dati.garanzia, luogo: dati.luogo, descrizioneRischio: dati.descrizioneRischio,
     valoreAssicurato: dati.valoreAssicurato || '---', garanzieInteressate: dati.garanzieInteressate,
     franchigie: dati.franchigie, contropartreDettaglio: dati.contropartreDettaglio || dati.controparte,

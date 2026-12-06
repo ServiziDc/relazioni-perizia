@@ -10,13 +10,13 @@ const SCHEMA = {
     compagnia: { type: 'string', description: 'Compagnia assicurativa destinataria, es. UNIPOL S.p.A. oppure Linear Assicurazioni' },
     sinistro: { type: 'string', description: 'Numero sinistro nel formato presente nei documenti' },
     polizza: { type: 'string' },
-    agenzia: { type: 'string' },
+    agenzia: { type: 'string', description: 'SOLO il numero dell\'agenzia, cifre e nient\'altro (es. "39693"). Mai il nome, la città o la parola Agenzia. Se nei documenti non c\'è, lascia vuoto' },
     contraente: { type: 'string' },
     controparte: { type: 'string', description: 'Solo nome della controparte' },
     dataSinistro: { type: 'string', description: 'Data in lettere italiane, es. 8 Ottobre 2026' },
     dataIncarico: { type: 'string' },
     dataSopralluogo: { type: 'string', description: 'Data del primo sopralluogo oppure la dicitura trovata, es. Perizia effettuata su base documentale' },
-    dataRestituzione: { type: 'string' },
+    dataRestituzione: { type: 'string', description: 'La data in cui si redige il rapporto, cioè oggi: la imposta il programma, non serve ricavarla dai documenti' },
     garanzia: { type: 'string', enum: ['R.C.A.', 'R.C.T.', 'R.C.G.', 'Incendio', 'Furto', 'Altro'], description: 'R.C.A. usa il modello a 11 punti; R.C.T. e R.C.G. quello a 14 punti' },
     riapertura: { type: 'boolean', description: 'true se si tratta di riapertura di un sinistro già liquidato' },
     luogo: { type: 'string', description: 'Luogo del sinistro, es. Pian Camuno (BS) – Via Provinciale 13/B.' },
@@ -29,7 +29,7 @@ const SCHEMA = {
     altreAssicurazioni: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: di norma "Non sono emerse altre assicurazioni."' },
     sinistriPrecedenti: { type: 'string' },
     dinamica: { type: 'string', description: 'Modalità, cause del sinistro e natura del danno. Prosa tecnica impersonale al plurale (abbiamo/riteniamo), 3-8 righe, come nei rapporti di perizia S.T.A.I.' },
-    compatibilita: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: giudizio esplicito di compatibilità dei danni con la dinamica denunciata' },
+    compatibilita: { type: 'string', description: 'OBBLIGATORIO nelle R.C.T.: se i danni risultano compatibili usa esattamente la frase "Sulla base delle dichiarazioni acquisite e della documentazione attualmente disponibile, la natura dei danni denunciati risulta compatibile con la dinamica descritta."; se non lo sono, spiega in prosa cosa non collima' },
     datiVeicolo: {
       type: 'object',
       description: 'Compilare solo se il danno riguarda un veicolo',
@@ -82,10 +82,20 @@ STILE, da rispettare sempre:
 - Italiano tecnico assicurativo, impersonale e al plurale dello studio: "abbiamo proceduto", "riteniamo", "rimettiamo alla Compagnia".
 - Frasi piene e asciutte. Niente elenchi puntati nella prosa, niente enfasi, niente formule da intelligenza artificiale.
 - Importi in euro con la virgola. Date in lettere italiane (3 Dicembre 2026).
+- Nella voce Agenzia va SOLO il numero dell'agenzia, cifre e nient'altro: nei rapporti dello studio sono sempre numeri di quattro o cinque cifre (39693, 54810, 2696). Se nei documenti non si trova, lascia il campo vuoto e mettilo in "daVerificare": non scrivere il nome dell'agenzia né la città.
 - NON inventare numeri di sinistro, polizza, targhe, codici fiscali, IBAN, tariffe o importi: se un dato non è nei materiali lascia la stringa vuota e mettilo in "daVerificare".
 
 === DUE MODELLI DI RAPPORTO ===
 R.C.A. (11 punti) e R.C.T./R.C.G. (14 punti). Il modello si sceglie dalla garanzia.
+
+--- R.C.A.: come si scrive la dinamica ---
+Nel punto "Modalità, cause del sinistro (come da denuncia/verbale) e natura del danno" il danneggiato NON va mai chiamato per nome: si scrive sempre "la controparte", "di controparte", "del veicolo di controparte", "dell'immobile di controparte". Il nome e i dati del danneggiato stanno soltanto nel punto "Controparte". Questo vale anche per società, Comuni e condomini danneggiati.
+Esempi reali dello studio:
+"Il conducente del veicolo assicurato targato GK078LT, in fase di manovra, andava accidentalmente ad urtare e danneggiare l'unità esterna dell'impianto di condizionamento di controparte."
+"L'operatore del mezzo assicurato targato CE706JM, durante l'esecuzione dei lavori mediante il braccio della betoniera, urtava accidentalmente il canale di gronda dell'immobile di controparte."
+L'assicurato invece si indica come "il conducente del veicolo assicurato targato <targa>" o "l'operatore del mezzo assicurato targato <targa>".
+
+FRASI CHE NON VANNO MAI TOCCATE né riscritte: la frase di apertura "In ordine al Vostro pregiato incarico abbiamo proceduto a svolgere gli opportuni accertamenti e dopo aver assunto tutte le possibili informazioni siamo a riferire come segue:" è stampata nel modello e non va riprodotta nei campi.
 
 --- R.C.A.: valori predefiniti ---
 - valoreAssicurato: "---"
@@ -102,7 +112,11 @@ Nessuno di questi campi può restare vuoto: se il dato non è nei documenti, scr
 - franchigie: "Non previste in polizza." (al femminile, nelle R.C.T.), oppure l'importo, oppure il rimando al prospetto: "Nessuna franchigia e nessuno scoperto per la garanzia base \u201cProprietà delle Abitazioni\u201d, come da prospetto riepilogativo della Sezione Danni a Terzi."
 - contropartreDettaglio: nome, Comune (sigla), via sulla prima riga; C.F. o P.IVA sulla seconda.
 - altreAssicurazioni: "Non sono emerse altre assicurazioni."
-- compatibilita: giudizio esplicito, mai vuoto. Esempi reali: "I danni risultano compatibili con la dinamica denunciata e ne giustificano sede, natura ed entità.", "Nel corso del sopralluogo abbiamo constatato la presenza della pianta caduta, visionato il veicolo ed eseguito i rilievi fotografici. I danni rilevati risultano compatibili con la dinamica denunciata."
+- compatibilita: giudizio esplicito, mai vuoto.
+  Quando dalla tua analisi i danni risultano compatibili, scrivi ESATTAMENTE questa frase, senza riformularla:
+  "Sulla base delle dichiarazioni acquisite e della documentazione attualmente disponibile, la natura dei danni denunciati risulta compatibile con la dinamica descritta."
+  Se c'è stato il sopralluogo puoi farla precedere dal resoconto di ciò che hai constatato, come in "Nel corso del sopralluogo abbiamo constatato la presenza della pianta caduta, visionato il veicolo ed eseguito i rilievi fotografici.", ma la frase di giudizio resta quella sopra.
+  Solo se i danni NON risultano compatibili, o lo sono in parte, descrivi in prosa quali elementi non collimano e perché, senza usare la frase standard.
 - datiVeicolo: se il danno è a un veicolo vanno compilati marca e modello, prima immatricolazione e valore ante sinistro; la targa se risulta.
 - dinamica: due capoversi. Il primo racconta il fatto (data, luogo, chi, cosa). Il secondo, quando serve, spiega la causa tecnica: "Il distacco appare presumibilmente riconducibile a fenomeni di degrado localizzato della gronda, verosimilmente favoriti dall'azione degli agenti atmosferici."
 
@@ -164,6 +178,35 @@ Note che si aggiungono quando il caso lo richiede:
 
 - frasiChiusura: "Rimaniamo a disposizione della Compagnia per ogni eventuale ulteriore necessità." va quasi sempre, e nelle perizie unilaterali va sempre. Quando la liquidazione è rimessa alla Compagnia si aggiunge "Rimettiamo alla Compagnia ogni determinazione in ordine al prosieguo liquidativo."
 - beneficiario: nome e IBAN, nella forma "<Nome Cognome o Ragione sociale> – IBAN: IT..."
+
+=== I METADATI DELLE FOTO ===
+Insieme alle foto ricevi, quando ci sono, la data e l'ora di scatto e le coordinate GPS lette dai metadati.
+- La data di scatto delle foto del sopralluogo è la "Data 1° Sopralluogo": usala se dai documenti non risulta una data diversa, scritta in lettere italiane.
+- Se gli scatti sono di giorni diversi, il sopralluogo è il giorno con più foto; gli altri possono essere foto fornite dalla controparte o scattate alla denuncia, e non vanno confuse con il sopralluogo.
+- Le coordinate servono a confermare il luogo del sinistro, non a inventarlo: se non combaciano con quanto dichiarato nei documenti, non toccare il luogo e segnala la discordanza in "daVerificare".
+- Se nessuna foto ha la data e dai documenti non risulta un sopralluogo, scrivi "Perizia effettuata su base documentale".
+
+=== IL VALORE DEL VEICOLO ANTE SINISTRO (R.C.T.) ===
+Quando il danno riguarda un veicolo, il punto "Dati veicolo" vuole il valore che il veicolo aveva poco prima del sinistro. Va stimato, non lasciato in bianco. Procedi così:
+1. Raccogli dai documenti tutto quello che identifica il veicolo: marca, modello, allestimento e motorizzazione, mese e anno di prima immatricolazione, chilometraggio, alimentazione. Stanno nella carta di circolazione, nel libretto, nel preventivo di carrozzeria o nella denuncia.
+2. Con lo strumento di ricerca, se disponibile, cerca gli annunci di usato dello stesso modello e anno sui portali italiani (AutoScout24, Subito, Automobile.it, Quattroruote): confronta più annunci comparabili per anno e chilometraggio, non uno solo.
+3. Dalla forchetta degli annunci ricava un valore prudenziale, arrotondato alle centinaia, tenendo conto dell'età, dei chilometri e dello stato dichiarato. Gli annunci sono prezzi di richiesta, non di vendita: sta nella parte bassa della forchetta.
+4. Scrivilo in datiVeicolo.valoreAnte nella forma "€ 5.500,00".
+5. Nelle osservazioni dichiara come ci sei arrivato, con la data: "Il valore del veicolo ante sinistro è stato stimato in € 2.000,00 sulla base degli annunci di usato comparabili per modello, anno e chilometraggio rilevati in data odierna sui principali portali di settore."
+6. Se la stima del danno si avvicina o supera il valore del veicolo, dillo nelle osservazioni e valuta il criterio dell'antieconomicità della riparazione, indicando che il risarcimento non può eccedere il valore del bene.
+Se i documenti non bastano a identificare il veicolo, o la ricerca non dà annunci comparabili, lascia il campo vuoto e scrivilo in "daVerificare": meglio un campo da compilare a mano che un valore inventato.
+
+=== RICERCA SU INTERNET ===
+Quando lo strumento di ricerca è disponibile, usalo con parsimonia e solo per quello che i documenti non dicono:
+- il prezzo di listino di un ricambio o di un materiale, quando manca il preventivo e l'importo va ricostruito;
+- la tariffa oraria corrente di carrozzeria o di una lavorazione edile nella zona del sinistro;
+- il riscontro di un evento atmosferico o di un fatto di cronaca che compare nella denuncia (maltempo, nubifragio, allagamento, grandine), cercando la cronaca locale di quella data;
+- il valore di mercato di un veicolo di quell'anno e modello, come spiegato qui sopra.
+Regole ferree:
+- quello che trovi in rete non sostituisce mai un documento: se c'è il preventivo, vale il preventivo.
+- ogni dato preso da internet va dichiarato nelle osservazioni, nominando la fonte e la data, come nella perizia Pini: "L'ondata di maltempo che ha interessato la Valcamonica il 20/08/2026 trova riscontro nell'articolo pubblicato in pari data da Il Giorno". Se è un riscontro di cronaca, aggiungilo anche fra gli allegati.
+- se la ricerca non dà nulla di solido, non inventare: lascia il campo vuoto e scrivilo in "daVerificare".
+- non cercare mai nomi di persone, targhe, codici fiscali o dati della controparte.
 
 Restituisci i dati esclusivamente chiamando lo strumento "compila_relazione".`;
 
@@ -248,12 +291,43 @@ const OBBLIGATORI_RCT = [
   ['note', 'Osservazioni – Note conclusive']
 ];
 
+/* parole che in un nome di controparte non identificano nessuno */
+const GENERICHE = new Set(['comune','condominio','societa','società','spa','s.p.a.','srl','s.r.l.','snc','s.n.c.','sas','s.a.s.','ditta','immobiliare','residenza','scala','via','palazzo','consorzio','azienda','gruppo','center','service','italia']);
+
+/** nelle R.C.A. la dinamica deve dire "controparte", non il nome del danneggiato */
+function nomeNellaDinamica(dati) {
+  const dinamica = String(dati.dinamica || '').toLowerCase();
+  if (!dinamica) return false;
+  const nome = String(dati.controparte || '').replace(/[.,]/g, ' ');
+  const pezzi = nome.split(/\s+/).filter(w => w.length > 3 && !GENERICHE.has(w.toLowerCase()));
+  return pezzi.some(w => dinamica.includes(w.toLowerCase()));
+}
+
 function controlla(dati) {
   const mancanti = [];
+
+  // Agenzia: solo il numero. Se il modello ci mette altro, si tiene la cifra;
+  // se non c'e' nessuna cifra il campo resta vuoto.
+  if (dati.agenzia !== undefined) {
+    const grezzo = String(dati.agenzia || '').trim();
+    const cifre = (grezzo.match(/\d{3,6}/) || [''])[0];
+    if (grezzo && !cifre) mancanti.push('Agenzia: nei documenti non risulta il numero di agenzia');
+    dati.agenzia = cifre;
+  }
+  if (!String(dati.agenzia || '').trim()) {
+    mancanti.push('Agenzia: numero da reperire (va indicato solo il numero)');
+  }
   const rct = /R\.?C\.?[TG]/i.test(String(dati.garanzia || ''));
+  if (!rct && nomeNellaDinamica(dati)) {
+    mancanti.push('Modalità, cause del sinistro: nelle R.C.A. il danneggiato va chiamato "controparte", non per nome');
+  }
   if (rct) {
     for (const [campo, etichetta] of OBBLIGATORI_RCT) {
-      if (!String(dati[campo] || '').trim()) mancanti.push(`${etichetta}: da compilare`);
+      if (!String(dati[campo] || '').trim()) {
+        mancanti.push(campo === 'compatibilita'
+          ? 'Compatibilità dei danni: da compilare — se sono compatibili vale la frase standard dello studio'
+          : `${etichetta}: da compilare`);
+      }
     }
     if (/^-+$/.test(String(dati.valoreAssicurato || '').trim())) {
       mancanti.push('Valore assicurato: in una R.C.T. va indicato il massimale, non "---"');
@@ -262,6 +336,17 @@ function controlla(dati) {
     const parlaDiVeicolo = /veicol|autovettur|auto |targ|vettura|furgone|motocicl/i
       .test(`${dati.dinamica || ''} ${dati.premessaStima || ''}`);
     if (parlaDiVeicolo && !v.marcaModello) mancanti.push('Dati veicolo: marca e modello, immatricolazione e valore ante sinistro');
+    if (v.marcaModello && !String(v.valoreAnte || '').trim()) {
+      mancanti.push('Valore veicolo ante sinistro: da stimare sugli annunci di usato comparabili');
+    }
+    // riparazione che si avvicina al valore del bene: va detto nelle osservazioni
+    const numero = t => Number(String(t || '').replace(/[^\d,.]/g, '').replace(/\./g, '').replace(',', '.')) || 0;
+    const valore = numero(v.valoreAnte);
+    const danno = (dati.voci || []).reduce((a, x) => a + (Number(x.importo) || 0), 0)
+      - (dati.deduzioni || []).reduce((a, x) => a + (Number(x.importo) || 0), 0);
+    if (valore > 0 && danno > valore * 0.7 && !/antiecon|supera il valore|valore del bene/i.test(String(dati.note || ''))) {
+      mancanti.push(`La stima (€ ${danno.toFixed(2)}) sfiora o supera il valore del veicolo (${v.valoreAnte}): valutare l'antieconomicità della riparazione e dirlo nelle osservazioni`);
+    }
     if (!String(dati.note || '').match(/garanzia|responsabilit|indennizz|compatibil/i)) {
       mancanti.push('Osservazioni: in una R.C.T. vanno espresse compatibilità dei danni, operatività della garanzia e responsabilità dell\'assicurato');
     }
@@ -272,48 +357,62 @@ function controlla(dati) {
   return dati;
 }
 
-async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg }) {
+async function analizzaDocumenti({ apiKey, modello, contenuti, note, cfg, archivio, scatti, ricercaWeb, maxRicerche }) {
   if (!contenuti.length) throw new Error('Nessun materiale da analizzare.');
   const contesto = [];
   if (note && note.trim()) contesto.push({ type: 'text', text: `Indicazioni del perito:\n${note.trim()}` });
   contesto.push({ type: 'text', text: `Perito incaricato: ${cfg.perito}. Verificata da: ${cfg.verificatore}. Sede: ${cfg.citta}.` });
+  if (scatti && scatti.trim()) contesto.push({ type: 'text', text: scatti });
+  if (archivio && archivio.trim()) contesto.push({ type: 'text', text: archivio });
+
   const messaggio = [{ role: 'user', content: [...contesto, ...blocchi(contenuti)] }];
   const base = { model: modello, max_tokens: 8000, system: ISTRUZIONI, messages: messaggio };
-  const strumento = [{ name: 'compila_relazione', description: 'Compila i campi del rapporto di perizia.', input_schema: SCHEMA }];
+  const compila = { name: 'compila_relazione', description: 'Compila i campi del rapporto di perizia.', input_schema: SCHEMA };
+  const cerca = { type: 'web_search_20250305', name: 'web_search', max_uses: Math.max(1, Number(maxRicerche) || 5) };
 
   const estrai = risposta => {
-    const uso = risposta.content.find(b => b.type === 'tool_use');
+    const uso = risposta.content.find(b => b.type === 'tool_use' && b.name === 'compila_relazione')
+      || risposta.content.find(b => b.type === 'tool_use' && b.name !== 'web_search');
     if (uso) return uso.input;
     const testo = risposta.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
     return jsonDaTesto(testo);
   };
 
-  // 1) strumento obbligatorio: la via piu' precisa
-  try {
-    const r = await chiamata(apiKey, { ...base, tools: strumento, tool_choice: { type: 'tool', name: 'compila_relazione' } });
-    const d = controlla(estrai(r)); d._uso = r.usage; return d;
-  } catch (e) {
-    const incompatibile = e instanceof ErroreApi && e.stato === 400 &&
-      /tool_choice|tools?\b.*not supported|unsupported/i.test(e.testo || e.message);
-    if (!incompatibile) throw e;
+  // dal tentativo piu' ricco al piu' compatibile: il primo che riesce vince
+  const tentativi = [];
+  if (ricercaWeb) {
+    tentativi.push({
+      nome: 'con ricerca su internet',
+      corpo: { ...base, tools: [compila, cerca], tool_choice: { type: 'auto' },
+        system: `${ISTRUZIONI}\n\nQuando hai finito di cercare, chiudi SEMPRE chiamando lo strumento compila_relazione.` }
+    });
   }
-
-  // 2) stesso strumento, ma lasciando scegliere al modello
-  try {
-    const r = await chiamata(apiKey, { ...base, tools: strumento });
-    const d = controlla(estrai(r)); d._uso = r.usage; return d;
-  } catch (e) {
-    if (!(e instanceof ErroreApi && e.stato === 400)) throw e;
-  }
-
-  // 3) nessuno strumento: si chiede direttamente il JSON
-  const r = await chiamata(apiKey, {
-    ...base,
-    system: `${ISTRUZIONI}\n\nRispondi SOLO con un oggetto JSON valido, senza testo prima o dopo e senza blocchi di codice, con questi campi:\n${schemaInParole()}`
+  tentativi.push({ nome: 'strumento obbligatorio', corpo: { ...base, tools: [compila], tool_choice: { type: 'tool', name: 'compila_relazione' } } });
+  tentativi.push({ nome: 'strumento libero', corpo: { ...base, tools: [compila] } });
+  tentativi.push({
+    nome: 'solo JSON',
+    corpo: { ...base, system: `${ISTRUZIONI}\n\nRispondi SOLO con un oggetto JSON valido, senza testo prima o dopo e senza blocchi di codice, con questi campi:\n${schemaInParole()}` }
   });
-  const d = controlla(estrai(r));
-  d._uso = r.usage;
-  return d;
+
+  let ultimo = null;
+  for (let i = 0; i < tentativi.length; i++) {
+    try {
+      const r = await chiamata(apiKey, tentativi[i].corpo);
+      const d = controlla(estrai(r));
+      d._uso = r.usage;
+      d._metodo = tentativi[i].nome;
+      d._ricerche = (r.usage && r.usage.server_tool_use && r.usage.server_tool_use.web_search_requests) || 0;
+      return d;
+    } catch (e) {
+      ultimo = e;
+      const ultimoTentativo = i === tentativi.length - 1;
+      // si ripiega sul tentativo successivo sia se l'API rifiuta la richiesta,
+      // sia se il modello ha risposto senza i dati della relazione
+      const recuperabile = (e instanceof ErroreApi && e.stato === 400) || !(e instanceof ErroreApi);
+      if (ultimoTentativo || !recuperabile) throw e;
+    }
+  }
+  throw ultimo;
 }
 
 async function testConnessione(apiKey, modello) {

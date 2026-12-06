@@ -171,6 +171,56 @@ scende nelle sottocartelle. Le cartelle dei periti arrivano spesso con centinaia
 quindi oltre il limite impostato (40 di base, modificabile) le foto in più vengono saltate
 e te lo segnala, invece di far esplodere il costo dell'analisi.
 
+## I metadati delle foto
+
+Da ogni foto il programma legge i metadati EXIF: data e ora di scatto, coordinate GPS e
+apparecchio. La data che ricorre su più scatti diventa la **Data 1° Sopralluogo**, scritta in
+lettere italiane, e te lo segnala nel riquadro dei dati da controllare. Se gli scatti sono di
+giorni diversi, il giorno con più foto è il sopralluogo: le altre, di solito, sono le foto
+della denuncia o quelle fornite dalla controparte.
+
+Le coordinate vengono passate al modello per **confermare** il luogo del sinistro, mai per
+inventarlo: se non combaciano con quanto dichiarato nei documenti, la discordanza finisce fra
+i dati da verificare.
+
+L'ora usata è quella dell'orologio della fotocamera, senza conversioni di fuso: è l'ora in cui
+eri sul posto.
+
+La **Data restituzione** è invece sempre il giorno in cui si crea il documento, impostata dal
+programma e modificabile nella schermata di revisione.
+
+## Autonomia: archivio e ricerca
+
+### L'archivio delle perizie già fatte
+
+Nelle impostazioni si collega la cartella dove lo studio tiene i rapporti degli anni scorsi.
+Il programma li legge una volta e ne ricava un indice locale (`archivio.json` nel profilo
+utente) con dinamica, voci di stima, importi e osservazioni di ciascuno.
+
+A ogni nuova perizia cerca da solo i casi più somiglianti — confrontando la garanzia e le
+parole della dinamica, dei materiali e delle lavorazioni — e li allega alla richiesta di
+analisi come riferimento per il registro delle osservazioni, per le voci tipiche e per
+l'ordine di grandezza degli importi, con il divieto esplicito di copiarne nomi, targhe,
+IBAN, date o importi. Alla fine dell'analisi ti dice quali casi ha usato.
+
+I rapporti d'archivio restano sul computer: viaggia solo l'estratto dei due o tre casi
+somiglianti, insieme ai materiali del sinistro in corso.
+
+### La ricerca su internet
+
+Quando è attiva, il modello può cercare in rete durante l'analisi, e lo fa solo per quello
+che i documenti non dicono: il prezzo di un ricambio o di un materiale quando manca il
+preventivo, la tariffa oraria corrente di zona, il valore di mercato di un veicolo di quel
+modello e anno, il riscontro di un evento atmosferico citato nella denuncia.
+
+Tre regole sono scritte nelle istruzioni: quello che si trova in rete non sostituisce mai un
+documento, ogni dato preso da internet va dichiarato nelle osservazioni nominando la fonte e
+la data — come nella perizia Pini con l'articolo de Il Giorno sul maltempo in Valcamonica — e
+non si cercano mai nomi di persone, targhe, codici fiscali o dati della controparte.
+
+Il numero massimo di ricerche per perizia è regolabile (5 di base) e a fine analisi il
+programma ti dice quante ne ha fatte.
+
 ## Cosa sa già dei vostri rapporti
 
 L'istruzione data al modello contiene le convenzioni ricavate dai 28 rapporti di novembre:
@@ -240,7 +290,8 @@ npm run dist               # installer NSIS in dist/ senza pubblicare
 | `src/main.js` | processo principale, impostazioni cifrate, dialoghi, auto-update |
 | `src/preload.js` | ponte sicuro verso l'interfaccia (`contextIsolation` attivo) |
 | `src/extract.js` | lettura dei file: foto ridimensionate, PDF, DOCX via mammoth |
-| `src/ai.js` | chiamata all'API Anthropic con schema strutturato della relazione |
+| `src/ai.js` | chiamata all'API Anthropic, schema della relazione, ricerca web, controllo dei punti obbligatori |
+| `src/archivio.js` | indice delle perizie già fatte e ricerca dei casi simili |
 | `src/docgen.js` | generazione del `.docx` con la libreria `docx` |
 | `src/renderer/` | interfaccia: materiali, revisione, impostazioni |
 | `assets/` | carta intestata e firma estratte dai rapporti esistenti |

@@ -92,7 +92,10 @@
       <label class="campo"><span>Sinistri precedenti</span><input id="f-sinistriPrecedenti"></label>
     </div>
     <label class="campo"><span>Modalità, cause del sinistro e natura del danno</span><textarea id="f-dinamica" rows="6"></textarea></label>
-    <label class="campo"><span>Compatibilità dei danni <em>(vuoto = punto omesso)</em></span><textarea id="f-compatibilita" rows="3"></textarea></label>
+    <label class="campo"><span>Compatibilità dei danni <em>(vuoto = punto omesso)</em></span>
+      <textarea id="f-compatibilita" rows="3"></textarea>
+      <button id="frase-compatibile" class="secondario piccolo" type="button">Inserisci la frase standard di compatibilità</button>
+    </label>
 
     <fieldset>
       <legend>Dati veicolo <em>(lasciare vuoto se non pertinente)</em></legend>
@@ -180,6 +183,25 @@
       <div class="campo"><span>&nbsp;</span><button id="test" class="secondario">Verifica connessione</button></div>
     </div>
     <p id="esito-test" class="stato"></p>
+
+    <h2>Autonomia del programma</h2>
+    <label class="spunta"><input type="checkbox" id="c-ricercaWeb">
+      <span>Permetti la ricerca su internet durante l'analisi</span></label>
+    <p class="stato">Il programma cerca da solo prezzi di ricambi e materiali, tariffe orarie di zona, il valore di mercato di un veicolo e il riscontro di eventi atmosferici citati nella denuncia. Quello che trova lo dichiara nelle osservazioni citando la fonte, e non sostituisce mai un preventivo.</p>
+    <label class="campo"><span>Numero massimo di ricerche per perizia</span>
+      <input id="c-maxRicerche" type="number" min="1" max="20">
+    </label>
+
+    <h3 class="sotto">Archivio delle perizie già fatte</h3>
+    <p class="stato">Indica la cartella dove tieni i rapporti degli anni scorsi: il programma li legge una volta, e a ogni nuova perizia ritrova da solo i casi più simili e li usa come riferimento per la stima e per le osservazioni. I file restano sul tuo computer.</p>
+    <label class="campo"><span>Cartella dell'archivio</span>
+      <span class="riga"><input id="c-cartellaArchivio" readonly placeholder="nessun archivio collegato"><button id="indicizza" class="secondario">Scegli e leggi…</button></span>
+    </label>
+    <div class="griglia">
+      <label class="campo"><span>Quanti casi simili usare</span><input id="c-casiSimili" type="number" min="1" max="6"></label>
+      <div class="campo"><span>&nbsp;</span><button id="riindicizza" class="secondario">Rileggi l'archivio</button></div>
+    </div>
+    <p class="stato" id="stato-archivio"></p>
 
     <h2>Studio</h2>
     <div class="griglia">
